@@ -7,6 +7,7 @@ import { html, render, toast } from "./ui.js";
 import * as landing from "./views/landing.js";
 import * as auth from "./views/auth.js";
 import * as account from "./views/account.js";
+import * as receiver from "./views/receiver.js";
 
 // ------------------------------------------------------------------ routes
 // path: the part after "#/". ":id" matches a number. role: who may open it
@@ -17,10 +18,14 @@ const routes = [
   { path: "signup", view: auth.signup, public: true },
   { path: "profile", view: account.profile },
 
-  // Receiver screens (Stage 4)
-  { path: "browse", role: "Receiver", view: account.comingSoon("Browse listings", "Stage 4") },
-  { path: "favourites", role: "Receiver", view: account.comingSoon("Favourites", "Stage 4") },
-  { path: "claims", role: "Receiver", view: account.comingSoon("My claims", "Stage 4") },
+  // Receiver screens
+  { path: "browse", role: "Receiver", view: receiver.browse },
+  { path: "listing/:id", role: "Receiver", view: receiver.detail },
+  { path: "favourites", role: "Receiver", view: receiver.favourites },
+  { path: "claims", role: "Receiver", view: receiver.claims },
+
+  // Shared claim page: messages, confirm, cancel, rate, report (Stage 6)
+  { path: "claim/:id", view: account.comingSoon("Your claim", "Stage 6") },
 
   // Giver screens (Stage 5)
   { path: "dashboard", role: "Giver", view: account.comingSoon("Your dashboard", "Stage 5") },
