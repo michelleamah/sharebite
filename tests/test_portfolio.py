@@ -169,6 +169,14 @@ class ScreenDataTests(ApiTestCase):
         self.assertTrue(self.call("GET", f"/claims/{cl['id']}", self.rtok)["ratedByMe"])
         self.assertFalse(self.call("GET", f"/claims/{cl['id']}", self.gtok)["ratedByMe"])
 
+    def test_search_matches_words_in_title_or_description(self):
+        self.listing(self.gtok, self.loc["id"], title="Garden tomatoes", cat="Produce")
+        titles = lambda q: [x["title"] for x in self.call("GET", f"/listings?search={q}", self.rtok)["data"]]  # noqa
+        self.assertEqual(titles("TOMATO"), ["Garden tomatoes"])
+        self.assertEqual(titles("loaf%20morning"), ["Sourdough loaf"])      # both words, either field
+        self.assertEqual(titles("100%25"), [])                             # % is matched literally
+        self.assertEqual(len(titles("")), 2)
+
     def test_photo_must_be_an_image(self):
         self.call("PATCH", f"/listings/{self.lst['id']}", self.gtok,
                   {"photo": "data:image/jpeg;base64,/9j/4AAQ"})

@@ -975,13 +975,14 @@ def create_app(db_path=None):
     @app.get("/api/listings")
     def list_listings():
         """Pagination; sort by expirationDate (default, soonest first) or createdDate (newest
-        first); filter by foodCategory, approximateArea, pickupTime and (Givers only) status.
+        first); filter by foodCategory, approximateArea, pickupTime, search (words in the
+        title or description, for the search bar in the Browse mockup) and (Givers only) status.
         Access: Receiver (available listings only); Giver (own listings, every status)."""
         s = current_session()
         expire_listings()
         q = request.args
         page, size, order_by = paging(
-            q, ("foodCategory", "approximateArea", "pickupTime", "status"),
+            q, ("foodCategory", "approximateArea", "pickupTime", "status", "search"),
             {"expirationDate": "expiration_date", "createdDate": "created_date"},
             "expirationDate", {"expirationDate": "asc", "createdDate": "desc"})
         where, params = [], []
@@ -1007,6 +1008,11 @@ def create_app(db_path=None):
         if "pickupTime" in q:
             t = parse_time({"pickupTime": q["pickupTime"]}, "pickupTime")
             where.append("pickup_start<=? AND pickup_end>=?"); params += [t, t]
+        for word in q.get("search", "").split()[:5]:
+            # Every word must appear in the title or description (any case).
+            like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            where.append("(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
+            params += [like, like]
         rows, total = run_page(" AND ".join(where), tuple(params), order_by, page, size, "listings")
         return page_response(rows, total, page, size, listing_json)
 
