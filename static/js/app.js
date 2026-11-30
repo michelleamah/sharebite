@@ -8,6 +8,7 @@ import * as landing from "./views/landing.js";
 import * as auth from "./views/auth.js";
 import * as account from "./views/account.js";
 import * as receiver from "./views/receiver.js";
+import * as giver from "./views/giver.js";
 
 // ------------------------------------------------------------------ routes
 // path: the part after "#/". ":id" matches a number. role: who may open it
@@ -27,10 +28,14 @@ const routes = [
   // Shared claim page: messages, confirm, cancel, rate, report (Stage 6)
   { path: "claim/:id", view: account.comingSoon("Your claim", "Stage 6") },
 
-  // Giver screens (Stage 5)
-  { path: "dashboard", role: "Giver", view: account.comingSoon("Your dashboard", "Stage 5") },
-  { path: "post", role: "Giver", view: account.comingSoon("Post food", "Stage 5") },
-  { path: "locations", role: "Giver", view: account.comingSoon("Pickup locations", "Stage 5") },
+  // Giver screens
+  { path: "dashboard", role: "Giver", view: giver.dashboard },
+  { path: "post", role: "Giver", view: giver.post },
+  { path: "post/at/:loc", role: "Giver", view: giver.post },
+  { path: "mine/:id", role: "Giver", view: giver.mine },
+  { path: "edit/:id", role: "Giver", view: giver.edit },
+  { path: "copy/:id", role: "Giver", view: giver.copy },
+  { path: "locations", role: "Giver", view: giver.locations },
 ];
 
 const NAV = {
