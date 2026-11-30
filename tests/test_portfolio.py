@@ -103,5 +103,75 @@ class MappingGatewayTests(ApiTestCase):
         self.assertEqual(d * 2, int(d * 2))      # a multiple of 0.5
 
 
+class ScreenDataTests(ApiTestCase):
+    """The extra details the screens need, and that private ones stay private."""
+
+    def setUp(self):
+        super().setUp()
+        self.gid, self.gtok = self.user("Giver", "Ann")
+        self.loc = self.location(self.gid, self.gtok)
+        self.lst = self.listing(self.gtok, self.loc["id"])
+        self.rid, self.rtok = self.user("Receiver", "Ben")
+
+    def claim(self):
+        return self.call("POST", f"/listings/{self.lst['id']}/claims", self.rtok, expect=201)
+
+    def test_no_address_or_contact_before_a_claim(self):
+        out = self.call("GET", f"/listings/{self.lst['id']}", self.rtok)
+        self.assertEqual(out["approximateArea"], "Oakland")
+        self.assertNotIn("contactInfo", out)
+        self.assertNotIn("claim", out)
+        self.assertNotIn("Forbes", str(out))
+
+    def test_claim_reveals_address_and_gives_claim_details(self):
+        cl = self.claim()
+        self.assertEqual(cl["listing"]["title"], "Sourdough loaf")
+        self.assertEqual((cl["giverName"], cl["receiverName"]), ("Ann", "Ben"))
+        self.assertEqual(cl["giverId"], self.gid)
+        self.assertNotIn("Forbes", str(cl))          # the claim list never holds the address
+        out = self.call("GET", f"/listings/{self.lst['id']}", self.rtok)
+        self.assertEqual(out["contactInfo"]["address"]["street"], "5000 Forbes Ave")
+        self.assertEqual(out["claim"]["id"], cl["id"])
+        mine = self.call("GET", f"/listings/{self.lst['id']}", self.gtok)
+        self.assertEqual(mine["claim"]["id"], cl["id"])
+        self.assertEqual(mine["claimedBy"]["receiverId"], self.rid)
+
+    def test_claim_lists_show_the_listing_for_both_sides(self):
+        self.claim()
+        for tok in (self.rtok, self.gtok):
+            data = self.call("GET", "/claims", tok)["data"]
+            self.assertEqual([c["listing"]["title"] for c in data], ["Sourdough loaf"])
+
+    def test_favourites_include_the_listing_and_vanish_after_a_claim(self):
+        fav = self.call("POST", f"/receivers/{self.rid}/favourites", self.rtok,
+                        {"listingId": self.lst["id"]}, expect=201)
+        self.assertEqual(fav["listing"]["approximateArea"], "Oakland")
+        self.assertNotIn("Forbes", str(fav))
+        _, dtok = self.user("Receiver", "Dee")
+        self.call("POST", f"/listings/{self.lst['id']}/claims", dtok, expect=201)
+        self.assertEqual(self.call("GET", f"/receivers/{self.rid}/favourites", self.rtok)["count"], 0)
+
+    def test_rated_by_me_and_rater_names(self):
+        cl = self.claim()
+        self.call("PATCH", f"/claims/{cl['id']}", self.gtok, {"giverConfirmed": True})
+        self.call("PATCH", f"/claims/{cl['id']}", self.rtok, {"receiverConfirmed": True})
+        self.assertFalse(self.call("GET", f"/claims/{cl['id']}", self.rtok)["ratedByMe"])
+        rating = self.call("POST", "/ratings", self.rtok, {"claimId": cl["id"], "stars": 5}, expect=201)
+        self.assertEqual((rating["rater"]["name"], rating["ratedParty"]["name"]), ("Ben", "Ann"))
+        self.assertTrue(self.call("GET", f"/claims/{cl['id']}", self.rtok)["ratedByMe"])
+        self.assertFalse(self.call("GET", f"/claims/{cl['id']}", self.gtok)["ratedByMe"])
+
+    def test_photo_must_be_an_image(self):
+        self.call("PATCH", f"/listings/{self.lst['id']}", self.gtok,
+                  {"photo": "data:image/jpeg;base64,/9j/4AAQ"})
+        self.call("PATCH", f"/listings/{self.lst['id']}", self.gtok,
+                  {"photo": "javascript:alert(1)"}, expect=400)
+
+    def test_very_large_requests_are_refused(self):
+        big = "data:image/jpeg;base64," + "A" * (4 * 1024 * 1024)
+        out = self.call("PATCH", f"/listings/{self.lst['id']}", self.gtok, {"photo": big}, expect=413)
+        self.assertEqual(out["httpStatusCode"], 413)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -183,7 +183,7 @@ class ApiError(Exception):
 
 STATUS_TEXT = {
     400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found",
-    405: "Method Not Allowed", 409: "Conflict", 423: "Locked",
+    405: "Method Not Allowed", 409: "Conflict", 413: "Payload Too Large", 423: "Locked",
 }
 
 
@@ -200,6 +200,8 @@ def error_response(status, code, message):
 def create_app(db_path=None):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or os.environ.get("SHAREBITE_DB", "sharebite.db")
+    # Photos are sent inside the listing as small data URLs, so allow bodies up to 3 MB.
+    app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024
 
     def db():
         if "db" not in g:
@@ -227,6 +229,10 @@ def create_app(db_path=None):
     @app.errorhandler(405)
     def method_not_allowed(_):
         return error_response(405, 1405, "Method not allowed for this URL")
+
+    @app.errorhandler(413)
+    def too_large(_):
+        return error_response(413, 1430, "The request is too large. Use a smaller photo (under 2 MB)")
 
     # ------------------------------------------------ authentication (gateway)
     # Stand-in for the API Gateway: every request must carry a valid session
@@ -742,7 +748,7 @@ def create_app(db_path=None):
         left = int((exp - now()).total_seconds() // 60)
         return {"id": r["id"], "receiverId": r["receiver_id"], "listingId": r["listing_id"],
                 "dateSaved": r["date_saved"], "listingExpiration": r["listing_expiration"],
-                "minutesRemaining": max(left, 0)}
+                "minutesRemaining": max(left, 0), "listing": listing_summary(r["listing_id"])}
 
     def get_own_favourite(fav_id):
         s = current_session()
@@ -835,6 +841,28 @@ def create_app(db_path=None):
             "status": r["status"], "createdDate": r["created_date"],
         }
 
+    def listing_summary(listing_id):
+        """The public card details of a listing, shown with a claim or favourite so the
+        screens can list them without one extra call each (Activity Dashboard).
+        Never includes the address or contact details."""
+        r = db().execute("SELECT * FROM listings WHERE id=?", (listing_id,)).fetchone()
+        return {"id": r["id"], "title": r["title"], "foodCategory": r["food_category"],
+                "quantity": r["quantity"], "photo": r["photo"],
+                "approximateArea": r["approximate_area"],
+                "pickupWindow": {"start": r["pickup_start"], "end": r["pickup_end"]},
+                "expirationDate": r["expiration_date"], "status": r["status"]}
+
+    def party_name(role, uid):
+        """A Giver's or Receiver's name. Only shown to the people on a shared claim."""
+        table = "givers" if role == "Giver" else "receivers"
+        r = db().execute(f"SELECT name FROM {table} WHERE id=?", (uid,)).fetchone()
+        return r["name"] if r else None
+
+    def claim_brief(cl):
+        return {"id": cl["id"], "status": cl["status"],
+                "giverConfirmed": bool(cl["giver_confirmed"]),
+                "receiverConfirmed": bool(cl["receiver_confirmed"])}
+
     def active_claim(listing_id):
         return db().execute("SELECT * FROM claims WHERE listing_id=? AND status!='cancelled' "
                             "ORDER BY id DESC LIMIT 1", (listing_id,)).fetchone()
@@ -854,6 +882,8 @@ def create_app(db_path=None):
         for f in ("title", "description", "photo"):
             if f in d or not partial:
                 out[f] = require_text(d, f)
+        if "photo" in out and not out["photo"].startswith(("https://", "http://", "/", "data:image/")):
+            raise ApiError(400, 1048, "'photo' must be an image URL or an uploaded image")
         if "foodCategory" in d or not partial:
             fc = d.get("foodCategory")
             if fc not in FOOD_CATEGORIES:
@@ -965,7 +995,9 @@ def create_app(db_path=None):
             if cl is not None:
                 rc = c.execute("SELECT name, average_rating FROM receivers WHERE id=?",
                                (cl["receiver_id"],)).fetchone()
-                out["claimedBy"] = {"receiverName": rc["name"], "averageRating": rc["average_rating"]}
+                out["claimedBy"] = {"receiverId": cl["receiver_id"], "receiverName": rc["name"],
+                                    "averageRating": rc["average_rating"]}
+                out["claim"] = claim_brief(cl)
             return jsonify(out)
         holds = cl is not None and cl["receiver_id"] == s["user_id"]
         if r["status"] != "available" and not holds:
@@ -977,6 +1009,7 @@ def create_app(db_path=None):
             out["contactInfo"] = {
                 "address": {f: loc[f] for f in ADDRESS_FIELDS},
                 "giverName": gv["name"], "giverPhone": gv["phone"], "giverAverageRating": gv["average_rating"]}
+            out["claim"] = claim_brief(cl)
         return jsonify(out)
 
     @app.patch("/api/listings/<int:listing_id>")
@@ -1027,10 +1060,21 @@ def create_app(db_path=None):
 
     # ----------------------------------------------------------------- claims
     def claim_json(r):
+        """A claim, plus what the dashboards need: the listing's card details, both
+        names (only the two people on the claim can read it) and whether the signed-in
+        person has already rated it."""
+        lst = listing_summary(r["listing_id"])
+        gid = db().execute("SELECT giver_id FROM listings WHERE id=?", (r["listing_id"],)).fetchone()[0]
+        s = g.get("session")
+        rated = s is not None and db().execute(
+            "SELECT 1 FROM ratings WHERE claim_id=? AND rater_role=?", (r["id"], s["role"])).fetchone() is not None
         return {"id": r["id"], "listingId": r["listing_id"], "receiverId": r["receiver_id"],
                 "claimDate": r["claim_date"], "status": r["status"],
                 "giverConfirmed": bool(r["giver_confirmed"]),
-                "receiverConfirmed": bool(r["receiver_confirmed"])}
+                "receiverConfirmed": bool(r["receiver_confirmed"]),
+                "giverId": gid, "giverName": party_name("Giver", gid),
+                "receiverName": party_name("Receiver", r["receiver_id"]),
+                "listing": lst, "ratedByMe": rated}
 
     def claim_parties(cl):
         """(giver_id, receiver_id) for a claim."""
@@ -1358,8 +1402,10 @@ def create_app(db_path=None):
     # ================================================================ ratings
     def rating_json(r):
         return {"id": r["id"], "claimId": r["claim_id"], "stars": r["stars"], "comment": r["comment"],
-                "rater": {"role": r["rater_role"], "id": r["rater_id"]},
-                "ratedParty": {"role": r["rated_party_role"], "id": r["rated_party_id"]},
+                "rater": {"role": r["rater_role"], "id": r["rater_id"],
+                          "name": party_name(r["rater_role"], r["rater_id"])},
+                "ratedParty": {"role": r["rated_party_role"], "id": r["rated_party_id"],
+                               "name": party_name(r["rated_party_role"], r["rated_party_id"])},
                 "date": r["date"]}
 
     def refresh_average(role, uid):
