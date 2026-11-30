@@ -118,7 +118,8 @@ body.signed-out main { padding-bottom: 40px; }
 .btn .i { width: 1.2em; height: 1.2em; }
 .ico .i { width: 100%; height: 100%; }
 .tabbar a .ico { display: block; width: 22px; height: 22px; }
-.top-nav a .ico { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+.top-nav a { display: inline-flex; align-items: center; gap: 6px; }
+.top-nav a .ico { display: flex; width: 18px; height: 18px; }
 .fact .ico { color: var(--forest); height: 22px; padding: 1px 3px; }
 .empty .ico { width: 44px; height: 44px; margin: 0 auto 8px; color: var(--moss); }
 .role-pick label .ico { width: 28px; height: 28px; color: var(--forest); }
@@ -133,6 +134,15 @@ body.signed-out main { padding-bottom: 40px; }
 .claim-head ~ .claim-grid h2 .i, .card h2 .i { color: var(--forest); }
 .progress .dot .i { width: 16px; height: 16px; stroke-width: 3; }
 details.report summary .i { fill: currentColor; fill-opacity: .15; }
+
+/* Headings, summaries and banner lines that start or end with an icon:
+   centre the icon on the text instead of sitting it on the baseline. */
+h1:has(> .i), h2:has(> .i), h3:has(> .i), summary:has(> .i), .page-head p:has(> .i) {
+  display: flex; align-items: center; gap: .35em;
+}
+h1:has(> .i) { flex-wrap: wrap; }
+.demo-banner .i { vertical-align: -0.22em; margin-right: 2px; }
+.page-head p:has(> .i) { flex-wrap: wrap; gap: .3em; }
 
 /* stars: filled for the rating, light for the rest */
 .stars { display: inline-flex; gap: 1px; vertical-align: -2px; }
@@ -210,6 +220,14 @@ input, select, textarea {
   border-radius: var(--radius-sm);
 }
 textarea { min-height: 96px; resize: vertical; }
+/* Dropdowns: our own chevron, set inside the rounded box (the browser's
+   built-in arrow sat right against the edge). */
+select {
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6B59' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 16px;
+  padding-right: 40px; cursor: pointer;
+}
 input:focus, select:focus, textarea:focus { border-color: var(--forest); outline: none; box-shadow: 0 0 0 3px var(--moss-soft); }
 .form-error {
   background: var(--tomato-soft); color: var(--tomato-deep);
@@ -309,7 +327,7 @@ body.signed-out #toasts { bottom: 20px; }
 .search input { padding-left: 42px; border-radius: 999px; }
 .search-ico { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); display: flex; pointer-events: none; }
 .where { display: flex; align-items: center; gap: 8px; font-size: .92rem; color: var(--muted); }
-.where select { width: auto; min-height: 38px; padding: 6px 12px; border-radius: 999px; font-weight: 600; color: var(--dark); background: #fff; }
+.where select { width: auto; min-height: 38px; padding: 6px 38px 6px 14px; border-radius: 999px; font-weight: 600; color: var(--dark); background-color: #fff; background-position: right 14px center; }
 .filters { display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
 .filters.open { display: grid; }
 .toolbar-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -320,7 +338,7 @@ body.signed-out #toasts { bottom: 20px; }
 .filter-toggle .count { background: var(--tomato); color: #fff; border-radius: 999px; padding: 0 7px; font-size: .75rem; }
 .filters label { display: block; }
 .filters label span { display: block; font-size: .75rem; font-weight: 600; color: var(--muted); margin: 0 0 3px 4px; text-transform: uppercase; letter-spacing: .03em; }
-.filters select { min-height: 42px; padding: 8px 12px; font-size: .92rem; }
+.filters select { min-height: 42px; padding: 8px 32px 8px 12px; font-size: .92rem; background-position: right 10px center; background-size: 15px; }
 .filters .wide { grid-column: 1 / -1; }
 .result-count { color: var(--muted); font-size: .9rem; margin: -4px 0 12px; }
 
