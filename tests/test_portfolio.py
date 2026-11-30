@@ -103,6 +103,14 @@ class MappingGatewayTests(ApiTestCase):
         self.assertEqual(d * 2, int(d * 2))      # a multiple of 0.5
 
 
+class WebsiteTests(ApiTestCase):
+    def test_website_files_are_public_but_the_api_still_needs_a_token(self):
+        for path in ("/", "/css/styles.css", "/js/app.js", "/img/food/bread.svg"):
+            self.assertEqual(self.client.get(path).status_code, 200, path)
+        self.assertIn(b"ShareBite", self.client.get("/").data)
+        self.call("GET", "/listings", expect=401)
+
+
 class ScreenDataTests(ApiTestCase):
     """The extra details the screens need, and that private ones stay private."""
 

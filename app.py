@@ -199,7 +199,9 @@ def error_response(status, code, message):
 
 
 def create_app(db_path=None):
-    app = Flask(__name__)
+    # The website (plain HTML, CSS and JavaScript in static/) is served from the
+    # site root, next to the API under /api.
+    app = Flask(__name__, static_folder="static", static_url_path="")
     app.config["DB_PATH"] = db_path or os.environ.get("SHAREBITE_DB", "sharebite.db")
     # Photos are sent inside the listing as small data URLs, so allow bodies up to 3 MB.
     app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024
@@ -250,6 +252,8 @@ def create_app(db_path=None):
 
     @app.before_request
     def gateway_auth_check():
+        if not request.path.startswith("/api/"):
+            return None          # website files are public; only the API needs a token
         ep = request.endpoint
         if ep is None or request.url_rule is None:
             return None          # unknown URL or method: 404/405 handlers answer
@@ -1677,6 +1681,12 @@ def create_app(db_path=None):
     @app.route("/api/listings/<int:listing_id>/distance", methods=["POST", "PATCH", "PUT", "DELETE"])
     def distance_not_allowed(listing_id):
         raise ApiError(405, 1405, "The distance is calculated each time and is not stored")
+
+    # ================================================================ website
+    @app.get("/")
+    def website():
+        """The single-page website. Screens are switched in the browser (#/browse, ...)."""
+        return app.send_static_file("index.html")
 
     return app
 

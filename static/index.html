@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ShareBite · Share extra food with your neighbours</title>
+  <meta name="description" content="ShareBite lets neighbours post food they won't use so people nearby can claim it before it goes to waste.">
+  <meta name="theme-color" content="#2C5F2D">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="signed-out">
+  <a class="visually-hidden" href="#app">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="#/" aria-label="ShareBite home">
+        <img src="/img/logo.svg" alt="">
+        <span>Share<b>Bite</b></span>
+      </a>
+      <nav class="top-nav" id="top-nav" aria-label="Main"></nav>
+      <div class="header-actions" id="header-actions"></div>
+    </div>
+  </header>
+
+  <div class="demo-banner" id="demo-banner" hidden></div>
+
+  <main id="app" tabindex="-1">
+    <div class="wrap"><p class="loading">Loading…</p></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      ShareBite is a portfolio prototype by Michelle Mah: product and system design by Michelle,
+      built with AI coding assistance. Everyone in the demo is made up.
+      <a href="https://github.com/michelleamah/sharebite">View the code on GitHub</a>.
+    </div>
+  </footer>
+
+  <nav class="tabbar" id="tabbar" aria-label="Main" hidden></nav>
+  <div id="toasts" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
