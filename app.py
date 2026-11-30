@@ -26,6 +26,8 @@ from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import mapping
+
 # Read settings from a local .env file if there is one. Real environment
 # variables (for example on the hosting site, or set by the tests) win.
 load_dotenv()
@@ -278,17 +280,6 @@ def create_app(db_path=None):
                 out[f] = require_text(a, f)
         return out
 
-    def mapping_stub(a):
-        """Stand-in for the Mapping Gateway: coordinates and Approximate Area.
-
-        Deterministic, no network call. In the full system the Giver
-        Management Service calls the Mapping Gateway through a workflow.
-        """
-        key = "|".join(a[f].lower() for f in ADDRESS_FIELDS).encode()
-        h = hashlib.sha256(key).digest()
-        lat = 25 + (int.from_bytes(h[:4], "big") % 24000) / 1000      # 25.0 - 49.0
-        lon = -124 + (int.from_bytes(h[4:8], "big") % 57000) / 1000    # -124.0 - -67.0
-        return round(lat, 4), round(lon, 4), f"{a['city']}, {a['state']}"
 
     def giver_json(r):
         return {
@@ -470,7 +461,7 @@ def create_app(db_path=None):
         reject_unknown(d, ("label", "address"))
         label = require_text(d, "label")
         addr = parse_address(d.get("address"))
-        lat, lon, area = mapping_stub(addr)
+        lat, lon, area = mapping.geocode(addr)
         c = db()
         cur = c.execute(
             "INSERT INTO pickup_locations (giver_id,label,street,city,state,zip,country,"
@@ -540,7 +531,7 @@ def create_app(db_path=None):
         addr = {f: r[f] for f in ADDRESS_FIELDS}
         if "address" in d:
             addr.update(parse_address(d["address"], partial=True))
-        lat, lon, area = mapping_stub(addr)
+        lat, lon, area = mapping.geocode(addr)
         c = db()
         c.execute("UPDATE pickup_locations SET label=?,street=?,city=?,state=?,zip=?,country=?,"
                   "latitude=?,longitude=?,approximate_area=? WHERE id=?",
@@ -1597,6 +1588,14 @@ def create_app(db_path=None):
         avg = round(sum(int(k) * v for k, v in counts.items()) / total, 2) if total else None
         return jsonify({"ratedPartyId": uid, "ratedPartyRole": role, "averageStars": avg,
                         "totalRatings": total, "countByStars": counts})
+
+    @app.get("/api/areas")
+    def list_areas():
+        """The neighbourhoods the Mapping Gateway knows, with their centre points.
+        Used for the area filter and to pick a location for distances. Contains no
+        private data. Access: any signed-in Giver or Receiver."""
+        a = mapping.areas()
+        return jsonify({"data": a, "count": len(a), "success": True, "httpStatusCode": 200})
 
     @app.route("/api/rating-summaries", methods=["POST", "PATCH", "PUT", "DELETE"])
     def rating_summaries_not_allowed():
