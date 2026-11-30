@@ -1,0 +1,20 @@
+# Render Blueprint: tells Render how to build and run ShareBite.
+# Render reads this file when you choose New > Blueprint and pick this repo.
+services:
+  - type: web
+    name: sharebite
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One worker process (so only one process ever seeds the demo data), with
+    # a few threads so several visitors can use it at once.
+    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT "app:create_app()"
+    healthCheckPath: /
+    autoDeploy: true            # redeploy on every push to main
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DEMO_MODE
+        value: "1"
+      - key: SHAREBITE_DB
+        value: sharebite.db

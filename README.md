@@ -20,6 +20,10 @@ With `DEMO_MODE=1` (the default in `.env.example`), an empty database is filled 
 python demo_data.py reset
 ```
 
+## Deploy (Render, free)
+
+`render.yaml` describes the service, so Render can set it up in one step: **New → Blueprint → pick this repo → Apply**. It runs `gunicorn` with one worker, turns on demo mode, and redeploys on every push to `main`. The free plan's disk is temporary, so the demo data starts fresh whenever the service restarts. The free service also sleeps after 15 minutes without visitors, and the next visit takes about a minute to wake it.
+
 Tests (stop anything using port 8080 first):
 
 ```bash
