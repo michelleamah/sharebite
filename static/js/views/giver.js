@@ -196,7 +196,8 @@ async function listingForm(el, session, mode, source, preferLocId) {
         <div class="field"><span>Photo</span>
           <div class="photo-pick">
             <img id="photo-preview" src="${preview()}" alt="Photo preview">
-            <div><input type="file" id="photo-input" accept="image/*" aria-label="Choose a photo">
+            <div><input type="file" id="photo-input" accept="image/*" class="visually-hidden">
+              <label for="photo-input" class="btn btn-secondary btn-sm" style="margin-bottom:6px">📷 Choose photo</label>
               <small class="muted">Optional. Without one, we'll use a friendly drawing.</small></div>
           </div></div>
       </div>

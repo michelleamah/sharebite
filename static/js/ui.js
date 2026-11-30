@@ -70,7 +70,8 @@ export function badge(status) {
 }
 
 export function stars(n) {
-  const full = Math.round(n || 0);
+  // Whole stars only, so 4.5 shows 4 stars (the number beside it gives the exact average).
+  const full = Math.min(5, Math.floor((n || 0) + 0.25));
   return html`<span aria-label="${n ? n.toFixed(1) : "No"} stars" style="color:var(--mango)">${"★".repeat(full)}<span style="color:var(--line)">${"★".repeat(5 - full)}</span></span>`;
 }
 
