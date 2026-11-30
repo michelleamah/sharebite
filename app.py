@@ -1,15 +1,17 @@
-"""ShareBite API - Homework 7A.
+"""ShareBite API.
 
-Homework 7A adds authentication on every URL (a check that stands in for the
-API Gateway) and builds the rest of the URLs in the Project 6A report, each
-with its access rule: Resource 4 (Message), Resource 5 (Rating, with the
-Rating Responses sub-resource), Distance Calculation and Rating Summary.
+A Flask + SQLite REST API for ShareBite. Every URL checks the session token
+(standing in for the API Gateway) and then its own access rule from the
+design report. Resources:
+  * Sessions (log in / log out)
+  * Giver, with Pickup Locations
+  * Receiver, with Favourites
+  * Listing, with Claims and Reports
+  * Message
+  * Rating, with Rating Responses
+  * Computed: Distance Calculation and Rating Summary
 
-Earlier homework built the Authentication URLs (sessions) and:
-  * Resource 1: Giver, with the Pickup Locations sub-resource (6A)
-  * Resource 2: Receiver, with the Favourites sub-resource (6B)
-  * Resource 3: Listing, with the Claims and Reports sub-resources (6B)
-
+Settings come from environment variables (see .env.example).
 Base URL: http://localhost:8080/api
 """
 import os
@@ -20,8 +22,13 @@ import math
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
+from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
+
+# Read settings from a local .env file if there is one. Real environment
+# variables (for example on the hosting site, or set by the tests) win.
+load_dotenv()
 
 MAX_FAILED_LOGINS = 5
 LOCK_MINUTES = 15
