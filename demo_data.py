@@ -252,8 +252,8 @@ def create_demo_account(c, role):
                        "Leftover from a party, about 6 servings. Kept in the fridge.", "Home-Cooked", 1,
                        "lasagna", -1, 3, 8, -4, status="claimed")
         cid = _claim(c, lid, me[1], -0.75)
-        _message(c, cid, "Giver", maria[1], "Hi Alex! I'm home after 5. Ring the bell on the side door.", -0.6)
-        _message(c, cid, "Receiver", me[1], "Perfect, I'll come by around 5:30. Thank you!", -0.5)
+        _message(c, cid, "Giver", maria[1], "Hi Alex! I'm home all afternoon. Ring the bell on the side door.", -0.6)
+        _message(c, cid, "Receiver", me[1], "Perfect, I'll come by in about an hour. Thank you!", -0.5)
         # A finished pickup: Dev rated Alex, and Alex can rate Dev back and reply.
         _completed_pickup(c, dev, _loc_of(c, dev[1]), me, "Bananas and oranges", "A big bag of fruit.",
                           "Produce", 1, "apples", 2, 5, "Super friendly and right on time.")
@@ -272,7 +272,7 @@ def create_demo_account(c, role):
         lid = _listing(c, me[1], home, "Banana bread, two loaves", "Baked last night with walnuts.",
                        "Baked Goods", 2, "bread", -1, 4, 10, -5, status="claimed")
         cid = _claim(c, lid, sam[1], -0.5)
-        _message(c, cid, "Receiver", sam[1], "Hi Jamie! Could I pick these up around 6?", -0.4)
+        _message(c, cid, "Receiver", sam[1], "Hi Jamie! Could I pick these up in an hour or so?", -0.4)
         # A finished pickup: Priya rated Jamie, and Jamie can rate Priya back and reply.
         _completed_pickup(c, me, home, priya, "Garden tomatoes", "About 2 lb.", "Produce", 2, "tomatoes", 3,
                           receiver_stars=4,

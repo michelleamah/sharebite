@@ -417,7 +417,7 @@ export async function claims(el, _params, session) {
       </div>`;
     return c.status === "cancelled"
       ? html`<div class="row-item">${body}</div>`
-      : html`<a class="row-item" href="#/listing/${c.listingId}">${body}</a>`;
+      : html`<a class="row-item" href="#/claim/${c.id}">${body}</a>`;
   };
 
   render(el, html`

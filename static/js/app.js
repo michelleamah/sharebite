@@ -9,6 +9,7 @@ import * as auth from "./views/auth.js";
 import * as account from "./views/account.js";
 import * as receiver from "./views/receiver.js";
 import * as giver from "./views/giver.js";
+import * as claim from "./views/claim.js";
 
 // ------------------------------------------------------------------ routes
 // path: the part after "#/". ":id" matches a number. role: who may open it
@@ -25,8 +26,8 @@ const routes = [
   { path: "favourites", role: "Receiver", view: receiver.favourites },
   { path: "claims", role: "Receiver", view: receiver.claims },
 
-  // Shared claim page: messages, confirm, cancel, rate, report (Stage 6)
-  { path: "claim/:id", view: account.comingSoon("Your claim", "Stage 6") },
+  // Shared claim page: messages, confirm, cancel, rate, report
+  { path: "claim/:id", view: claim.claimPage },
 
   // Giver screens
   { path: "dashboard", role: "Giver", view: giver.dashboard },
