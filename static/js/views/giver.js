@@ -6,6 +6,7 @@ import {
   ago, badge, busy, categoryChip, CATEGORIES, formData, html, photoFor, pickupWindow, raw,
   render, showFormError, stars, timeLeft, toast, when,
 } from "../ui.js";
+import { icon } from "../icons.js";
 
 // ---------------------------------------------------------------- helpers
 function pad(n) { return String(n).padStart(2, "0"); }
@@ -83,7 +84,7 @@ export async function locations(el, _params, session) {
       <div class="stack" style="max-width:640px">
         ${locs.length ? locs.map((l) => editing === l.id ? locationForm(l) : html`
           <div class="card loc-card">
-            <span class="ico" aria-hidden="true">📍</span>
+            <span class="ico" aria-hidden="true">${icon("map-pin")}</span>
             <div class="grow">
               <h3>${l.label}</h3>
               <div>${addressLine(l.address)}</div>
@@ -91,10 +92,10 @@ export async function locations(el, _params, session) {
               <div class="actions">
                 <button class="btn btn-secondary btn-sm" data-edit="${l.id}">Edit</button>
                 <button class="btn btn-danger btn-sm" data-delete="${l.id}">Delete</button>
-                <a class="btn btn-ghost btn-sm" href="#/post/at/${l.id}">Post food here →</a>
+                <a class="btn btn-ghost btn-sm" href="#/post/at/${l.id}">Post food here ${icon("arrow-right")}</a>
               </div>
             </div></div>`)
-          : html`<div class="empty"><span class="ico">📍</span><h3>Add your first pickup location</h3>
+          : html`<div class="empty"><span class="ico">${icon("map-pin")}</span><h3>Add your first pickup location</h3>
             <p>You need one before you can post food. Only the neighbourhood is shown until someone claims.</p></div>`}
         ${editing === null ? locationForm(null) : ""}
       </div>`);
@@ -152,7 +153,7 @@ async function listingForm(el, session, mode, source, preferLocId) {
   const locs = await myLocations(session);
   if (!locs.length) {
     return render(el, html`<div class="page-head"><h1>Post food</h1></div>
-      <div class="empty"><span class="ico">📍</span><h3>First, add a pickup location</h3>
+      <div class="empty"><span class="ico">${icon("map-pin")}</span><h3>First, add a pickup location</h3>
       <p>Tell us where neighbours will collect food. Only the neighbourhood is shown until someone claims.</p>
       <a class="btn btn-primary" href="#/locations">Add a pickup location</a></div>`);
   }
@@ -175,7 +176,7 @@ async function listingForm(el, session, mode, source, preferLocId) {
   const preview = () => photo || photoFor({ foodCategory: v.foodCategory });
 
   render(el, html`
-    <a class="back" href="${editing ? `#/mine/${source.id}` : "#/dashboard"}">← Back</a>
+    <a class="back" href="${editing ? `#/mine/${source.id}` : "#/dashboard"}">${icon("arrow-left")} Back</a>
     <div class="page-head"><h1>${editing ? "Edit listing" : "Post food"}</h1>
       <p>${editing ? "You can change a listing until someone claims it." : "Share what you have. It takes a minute."}</p></div>
     <form class="card" id="listing-form" style="max-width:640px" novalidate>
@@ -197,7 +198,7 @@ async function listingForm(el, session, mode, source, preferLocId) {
           <div class="photo-pick">
             <img id="photo-preview" src="${preview()}" alt="Photo preview">
             <div><input type="file" id="photo-input" accept="image/*" class="visually-hidden">
-              <label for="photo-input" class="btn btn-secondary btn-sm" style="margin-bottom:6px">📷 Choose photo</label>
+              <label for="photo-input" class="btn btn-secondary btn-sm" style="margin-bottom:6px">${icon("camera")} Choose photo</label>
               <small class="muted">Optional. Without one, we'll use a friendly drawing.</small></div>
           </div></div>
       </div>
@@ -261,7 +262,7 @@ async function listingForm(el, session, mode, source, preferLocId) {
         const saved = editing
           ? await api("PATCH", `/listings/${source.id}`, body)
           : await api("POST", "/listings", body);
-        toast(editing ? "Listing updated" : "Posted! Neighbours nearby can see it now. 🎉");
+        toast(editing ? "Listing updated" : "Posted! Neighbours nearby can see it now.");
         go(`#/mine/${saved.id}`);
       } catch (e) {
         showFormError(form, e.message);
@@ -288,8 +289,8 @@ export async function copy(el, { id }, session) {
 }
 
 // ------------------------------------------------------ a Giver's own listing
-function fact(icon, label, value) {
-  return html`<div class="fact"><span class="ico" aria-hidden="true">${icon}</span><div>
+function fact(ico, label, value) {
+  return html`<div class="fact"><span class="ico" aria-hidden="true">${ico}</span><div>
     <span class="lbl">${label}</span><span class="val">${value}</span></div></div>`;
 }
 
@@ -305,17 +306,17 @@ export async function mine(el, { id }, session) {
         ${l.claimedBy.averageRating ? html`${stars(l.claimedBy.averageRating)} <span class="small muted">${l.claimedBy.averageRating.toFixed(1)}</span>` : html`<span class="small muted">No ratings yet</span>`}</div>
       <p class="small muted" style="margin:0">${l.claim.giverConfirmed ? "You've confirmed the pickup." : "Confirm once they've picked it up."}
         ${l.claim.receiverConfirmed ? "They've confirmed too." : ""}</p>
-      <a class="btn btn-primary btn-block" href="#/claim/${l.claim.id}">💬 Messages and pickup</a>
+      <a class="btn btn-primary btn-block" href="#/claim/${l.claim.id}">${icon("message-circle")} Messages and pickup</a>
     </div>` : "";
 
   const actions = html`<div class="actions">
-    ${l.status === "available" ? html`<a class="btn btn-secondary" href="#/edit/${l.id}">✏️ Edit</a>` : ""}
-    ${l.status === "available" || l.status === "expired" ? html`<button class="btn btn-danger" id="delete-btn">🗑 Delete</button>` : ""}
-    ${l.status !== "available" ? html`<a class="btn btn-ghost" href="#/copy/${l.id}">↻ Post again</a>` : ""}
+    ${l.status === "available" ? html`<a class="btn btn-secondary" href="#/edit/${l.id}">${icon("pencil")} Edit</a>` : ""}
+    ${l.status === "available" || l.status === "expired" ? html`<button class="btn btn-danger" id="delete-btn">${icon("trash-2")} Delete</button>` : ""}
+    ${l.status !== "available" ? html`<a class="btn btn-ghost" href="#/copy/${l.id}">${icon("repeat")} Post again</a>` : ""}
   </div>`;
 
   render(el, html`
-    <a class="back" href="#/dashboard">← Dashboard</a>
+    <a class="back" href="#/dashboard">${icon("arrow-left")} Dashboard</a>
     <div class="detail">
       <div class="detail-photo"><img src="${photoFor(l)}" alt="Photo of ${l.title}"></div>
       <div class="stack">
@@ -324,11 +325,11 @@ export async function mine(el, { id }, session) {
         <p>${l.description}</p>
         ${claimBox}
         <div class="card facts">
-          ${fact("📍", "Pickup location", loc ? html`${loc.label} · ${addressLine(loc.address)}` : "")}
-          ${fact("👀", "Receivers see", html`${l.approximateArea} <span class="small muted">(until they claim)</span>`)}
-          ${fact("🕒", "Pickup window", pickupWindow(l.pickupWindow))}
-          ${fact("⏳", "Expires", l.status === "available" ? timeLeft(l.expirationDate) : when(l.expirationDate))}
-          ${fact("📅", "Posted", ago(l.createdDate))}
+          ${fact(icon("map-pin"), "Pickup location", loc ? html`${loc.label} · ${addressLine(loc.address)}` : "")}
+          ${fact(icon("eye"), "Receivers see", html`${l.approximateArea} <span class="small muted">(until they claim)</span>`)}
+          ${fact(icon("clock"), "Pickup window", pickupWindow(l.pickupWindow))}
+          ${fact(icon("hourglass"), "Expires", l.status === "available" ? timeLeft(l.expirationDate) : when(l.expirationDate))}
+          ${fact(icon("calendar"), "Posted", ago(l.createdDate))}
         </div>
         ${actions}
       </div>
@@ -368,16 +369,16 @@ export async function dashboard(el, _params, session) {
     <div class="grow"><h3>${c.listing.title}</h3>
       <div class="row" style="gap:6px">${badge(c.status)}</div>
       <span class="small muted">${c.receiverName} claimed it ${ago(c.claimDate)}</span></div>
-    <span aria-hidden="true">💬</span></a>`;
+    <span class="muted" aria-hidden="true">${icon("message-circle")}</span></a>`;
 
   const listingRow = (l) => html`<a class="row-item" href="#/mine/${l.id}">
     <img class="thumb" src="${photoFor(l)}" alt="">
     <div class="grow"><h3>${l.title}</h3>
       <div class="row" style="gap:6px">${badge(l.status)}</div>
-      <span class="small muted">📍 ${l.approximateArea} · posted ${ago(l.createdDate)}</span></div></a>`;
+      <span class="small muted">${icon("map-pin")} ${l.approximateArea} · posted ${ago(l.createdDate)}</span></div></a>`;
 
   render(el, html`
-    <div class="spread page-head"><div><h1>Hi, ${me.name.replace(" (demo)", "").split(" ")[0]} 👋</h1>
+    <div class="spread page-head"><div><h1>Hi, ${me.name.replace(" (demo)", "").split(" ")[0]} ${icon("hand")}</h1>
       <p>Thanks for keeping good food out of the bin.</p></div>
       <a class="btn btn-primary" href="#/post">+ Post food</a></div>
 
@@ -385,7 +386,7 @@ export async function dashboard(el, _params, session) {
       <div class="stat"><b>${me.activeListingCount}</b><span>Active listings</span></div>
       <div class="stat"><b>${me.totalListingsPosted}</b><span>Posted in total</span></div>
       <div class="stat"><b>${attention.length}</b><span>Pickups to arrange</span></div>
-      <div class="stat"><b>${summary.averageStars ? summary.averageStars.toFixed(1) + " ★" : "–"}</b>
+      <div class="stat"><b>${summary.averageStars ? html`${summary.averageStars.toFixed(1)} ${icon("star", "on")}` : "–"}</b>
         <span>${summary.totalRatings} ${summary.totalRatings === 1 ? "rating" : "ratings"}</span></div>
     </div>
 
@@ -395,14 +396,14 @@ export async function dashboard(el, _params, session) {
       <div class="rows">${toRate.map((c) => html`<a class="row-item" href="#/claim/${c.id}">
         <img class="thumb" src="${photoFor(c.listing)}" alt="">
         <div class="grow"><h3>${c.listing.title}</h3>
-          <span class="nudge">⭐ Rate ${c.receiverName.split(" ")[0]}</span></div></a>`)}</div>` : ""}
+          <span class="nudge">${icon("star")} Rate ${c.receiverName.split(" ")[0]}</span></div></a>`)}</div>` : ""}
 
     <div class="section-title"><h2>Your listings</h2></div>
     <div class="tabs scroll" role="tablist">
       ${TABS.map(([k, label]) => html`<button role="tab" data-tab="${k}" aria-selected="${dashState.tab === k}">${label}</button>`)}
     </div>
     ${shown.length ? html`<div class="rows">${shown.map(listingRow)}</div>`
-      : html`<div class="empty"><span class="ico">🧺</span>
+      : html`<div class="empty"><span class="ico">${icon("shopping-basket")}</span>
         <h3>${dashState.tab ? "Nothing here" : "You haven't posted yet"}</h3>
         <p>Extra groceries, leftovers or garden produce? Someone nearby would love them.</p>
         <a class="btn btn-primary" href="#/post">Post food</a></div>`}`);

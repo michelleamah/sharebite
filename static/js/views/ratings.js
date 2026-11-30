@@ -4,6 +4,7 @@
 
 import { api } from "../api.js";
 import { ago, busy, html, raw, render, stars, toast } from "../ui.js";
+import { icon } from "../icons.js";
 
 export async function summary(role, id) {
   return api("GET", `/rating-summaries?ratedPartyId=${id}&ratedPartyRole=${role}`);
@@ -21,7 +22,7 @@ export function summaryCard(s) {
     <div class="big"><b>${s.averageStars ? s.averageStars.toFixed(1) : "–"}</b>${stars(s.averageStars)}
       <div class="small muted">${s.totalRatings} ${s.totalRatings === 1 ? "rating" : "ratings"}</div></div>
     <div class="bars">${[5, 4, 3, 2, 1].map((n) => html`<div class="bar">
-      <span>${n} ★</span><span class="track"><span class="fill" style="width:${Math.round(100 * s.countByStars[n] / max)}%"></span></span>
+      <span>${n} ${icon("star", "on")}</span><span class="track"><span class="fill" style="width:${Math.round(100 * s.countByStars[n] / max)}%"></span></span>
       <span>${s.countByStars[n]}</span></div>`)}</div>
   </div>`;
 }
@@ -94,6 +95,6 @@ export function wireReplies(root, onChange) {
 export function starPicker(name = "stars") {
   return html`<fieldset class="star-pick"><legend class="visually-hidden">Stars</legend>
     ${[5, 4, 3, 2, 1].map((n) => html`<input type="radio" name="${name}" id="${name}-${n}" value="${n}">
-      <label for="${name}-${n}" title="${n} star${n > 1 ? "s" : ""}">★<span class="visually-hidden">${n} star${n > 1 ? raw("s") : ""}</span></label>`)}
+      <label for="${name}-${n}" title="${n} star${n > 1 ? "s" : ""}">${icon("star")}<span class="visually-hidden">${n} star${n > 1 ? raw("s") : ""}</span></label>`)}
   </fieldset>`;
 }

@@ -1,5 +1,7 @@
 // Small display helpers shared by every screen.
 
+import { icon } from "./icons.js";
+
 // ---------------------------------------------------------------- templates
 // html`<p>${name}</p>` builds HTML and escapes every ${value}, so text people
 // type (titles, messages) can never inject code. Wrap trusted HTML in raw().
@@ -43,11 +45,11 @@ export function toast(message, kind = "info") {
 
 // ---------------------------------------------------------------- food data
 export const CATEGORIES = {
-  "Produce": { icon: "🥕", photo: "tomatoes" },
-  "Groceries": { icon: "🥫", photo: "canned" },
-  "Home-Cooked": { icon: "🍲", photo: "soup" },
-  "Baked Goods": { icon: "🥖", photo: "bread" },
-  "Other": { icon: "🧺", photo: "jam" },
+  "Produce": { icon: "carrot", photo: "tomatoes" },
+  "Groceries": { icon: "shopping-bag", photo: "canned" },
+  "Home-Cooked": { icon: "soup", photo: "soup" },
+  "Baked Goods": { icon: "croissant", photo: "bread" },
+  "Other": { icon: "package", photo: "jam" },
 };
 
 export function photoFor(listing) {
@@ -57,7 +59,7 @@ export function photoFor(listing) {
 
 export function categoryChip(category) {
   const c = CATEGORIES[category] || CATEGORIES.Other;
-  return html`<span class="chip">${c.icon} ${category}</span>`;
+  return html`<span class="chip">${icon(c.icon)} ${category}</span>`;
 }
 
 const STATUS_LABEL = {
@@ -72,7 +74,8 @@ export function badge(status) {
 export function stars(n) {
   // Whole stars only, so 4.5 shows 4 stars (the number beside it gives the exact average).
   const full = Math.min(5, Math.floor((n || 0) + 0.25));
-  return html`<span aria-label="${n ? n.toFixed(1) : "No"} stars" style="color:var(--mango)">${"★".repeat(full)}<span style="color:var(--line)">${"★".repeat(5 - full)}</span></span>`;
+  const label = n ? `${n.toFixed(1)} out of 5 stars` : "No ratings";
+  return html`<span class="stars" role="img" aria-label="${label}">${[1, 2, 3, 4, 5].map((k) => icon("star", k <= full ? "on" : "off"))}</span>`;
 }
 
 // -------------------------------------------------------------------- times

@@ -4,16 +4,17 @@
 import { api, startSession } from "../api.js";
 import { go, homeFor } from "../app.js";
 import { busy, formData, html, render, showFormError, toast } from "../ui.js";
+import { icon } from "../icons.js";
 
 function rolePicker(selected = "Receiver") {
-  const opt = (role, icon, hint) => html`
+  const opt = (role, iconName, hint) => html`
     <input type="radio" name="role" id="role-${role}" value="${role}" ${role === selected ? html`checked` : ""}>
-    <label for="role-${role}"><span class="ico" aria-hidden="true">${icon}</span>${role}<small>${hint}</small></label>`;
+    <label for="role-${role}"><span class="ico" aria-hidden="true">${icon(iconName)}</span>${role}<small>${hint}</small></label>`;
   return html`<fieldset style="border:0;padding:0;margin:0">
     <legend class="visually-hidden">I am a</legend>
     <div class="role-pick">
-      ${opt("Receiver", "🧺", "I want to find food")}
-      ${opt("Giver", "🏡", "I have food to share")}
+      ${opt("Receiver", "shopping-basket", "I want to find food")}
+      ${opt("Giver", "house", "I have food to share")}
     </div></fieldset>`;
 }
 

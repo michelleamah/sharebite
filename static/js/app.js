@@ -4,6 +4,7 @@
 
 import { api, clearSession, getSession, startSession } from "./api.js";
 import { html, render, toast } from "./ui.js";
+import { icon } from "./icons.js";
 import * as landing from "./views/landing.js";
 import * as auth from "./views/auth.js";
 import * as account from "./views/account.js";
@@ -41,16 +42,16 @@ const routes = [
 
 const NAV = {
   Receiver: [
-    { href: "#/browse", icon: "🧺", label: "Browse" },
-    { href: "#/favourites", icon: "❤️", label: "Favourites" },
-    { href: "#/claims", icon: "🤝", label: "My claims" },
-    { href: "#/profile", icon: "👤", label: "Profile" },
+    { href: "#/browse", icon: "shopping-basket", label: "Browse" },
+    { href: "#/favourites", icon: "heart", label: "Favourites" },
+    { href: "#/claims", icon: "handshake", label: "My claims" },
+    { href: "#/profile", icon: "user", label: "Profile" },
   ],
   Giver: [
-    { href: "#/dashboard", icon: "🏡", label: "Dashboard" },
-    { href: "#/post", icon: "➕", label: "Post food" },
-    { href: "#/locations", icon: "📍", label: "Locations" },
-    { href: "#/profile", icon: "👤", label: "Profile" },
+    { href: "#/dashboard", icon: "house", label: "Dashboard" },
+    { href: "#/post", icon: "plus", label: "Post food" },
+    { href: "#/locations", icon: "map-pin", label: "Locations" },
+    { href: "#/profile", icon: "user", label: "Profile" },
   ],
 };
 
@@ -90,7 +91,7 @@ function drawChrome(session) {
 
   const links = session ? NAV[session.role] : [];
   const link = (n, cls = "") => html`<a href="${n.href}" class="${cls} ${n.href === current ? "active" : ""}"
-      ${n.href === current ? html`aria-current="page"` : ""}><span class="ico" aria-hidden="true">${n.icon}</span> ${n.label}</a>`;
+      ${n.href === current ? html`aria-current="page"` : ""}><span class="ico" aria-hidden="true">${icon(n.icon)}</span> ${n.label}</a>`;
   render(document.getElementById("top-nav"), links.map((n) => link(n)));
   const tabbar = document.getElementById("tabbar");
   render(tabbar, links.map((n) => link(n)));
@@ -107,7 +108,7 @@ function drawChrome(session) {
   if (session && session.demo) {
     const other = session.role === "Giver" ? "Receiver" : "Giver";
     render(banner, html`<div class="wrap">
-      <span>👋 You're exploring as <b>${session.name.replace(" (demo)", "")}</b>, a demo ${session.role}.</span>
+      <span>${icon("hand")} You're exploring as <b>${session.name.replace(" (demo)", "")}</b>, a demo ${session.role}.</span>
       <button type="button" id="switch-demo">Try as ${other} instead</button>
       <button type="button" id="exit-demo">Exit demo</button></div>`);
     banner.querySelector("#switch-demo").addEventListener("click", () => tryDemo(other));
@@ -138,7 +139,7 @@ async function route() {
     main.replaceChildren(el);
   } catch (e) {
     if (e.status === 401) return;          // handled by the session-expired event
-    render(main, html`<div class="wrap"><div class="empty"><span class="ico">🥺</span>
+    render(main, html`<div class="wrap"><div class="empty"><span class="ico">${icon("frown")}</span>
       <h3>Something went wrong</h3><p>${e.message}</p>
       <a class="btn btn-secondary" href="${session ? homeFor(session.role) : "#/"}">Go home</a></div></div>`);
   }

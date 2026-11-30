@@ -3,6 +3,7 @@
 
 import { api } from "../api.js";
 import { ago, badge, busy, html, photoFor, pickupWindow, render, stars, toast, when } from "../ui.js";
+import { icon } from "../icons.js";
 import { ratingItem, replyFor, starPicker, summary, summaryInline, wireReplies } from "./ratings.js";
 
 const REPORT_TYPES = [
@@ -47,21 +48,21 @@ export async function claimPage(el, { id }, session) {
   let pickup = "";
   if (!isGiver && listing && listing.contactInfo) {
     const a = listing.contactInfo.address;
-    pickup = html`<div class="fact"><span class="ico">🏠</span><div><span class="lbl">Pickup address</span>
+    pickup = html`<div class="fact"><span class="ico">${icon("house")}</span><div><span class="lbl">Pickup address</span>
         <span class="val">${a.street}, ${a.city}, ${a.state} ${a.zip}</span>
-        <a class="small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.street}, ${a.city}, ${a.state} ${a.zip}`)}">Open in Maps ↗</a></div></div>
-      <div class="fact"><span class="ico">📞</span><div><span class="lbl">${first(other.name)}'s phone</span>
+        <a class="small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.street}, ${a.city}, ${a.state} ${a.zip}`)}">Open in Maps ${icon("external-link")}</a></div></div>
+      <div class="fact"><span class="ico">${icon("phone")}</span><div><span class="lbl">${first(other.name)}'s phone</span>
         <a class="val" href="tel:${listing.contactInfo.giverPhone}">${listing.contactInfo.giverPhone}</a></div></div>`;
   } else if (isGiver && location) {
-    pickup = html`<div class="fact"><span class="ico">📍</span><div><span class="lbl">Pickup at</span>
+    pickup = html`<div class="fact"><span class="ico">${icon("map-pin")}</span><div><span class="lbl">Pickup at</span>
       <span class="val">${location.label} · ${location.address.street}</span></div></div>`;
   }
-  const windowFact = html`<div class="fact"><span class="ico">🕒</span><div><span class="lbl">Pickup window</span>
+  const windowFact = html`<div class="fact"><span class="ico">${icon("clock")}</span><div><span class="lbl">Pickup window</span>
     <span class="val">${pickupWindow(cl.listing.pickupWindow)}</span></div></div>`;
 
   // -------------------------------------------------------------- progress
-  const step = (done, label, icon, bad = false) =>
-    html`<li class="${done ? "done" : ""} ${bad ? "bad" : ""}"><span class="dot">${done ? "✓" : icon}</span>${label}</li>`;
+  const step = (done, label, num, bad = false) =>
+    html`<li class="${done ? "done" : ""} ${bad ? "bad" : ""}"><span class="dot">${done ? icon("check") : num}</span>${label}</li>`;
   const progress = cl.status === "cancelled"
     ? html`<p class="inline-error" style="margin:0">This claim was cancelled, so the food went back up for others.</p>`
     : html`<ol class="progress" aria-label="Progress">
@@ -70,12 +71,12 @@ export async function claimPage(el, { id }, session) {
         ${step(theyConfirmed, `${first(other.name)} confirmed`, "3")}
         ${step(cl.status === "completed", "Completed", "4")}
       </ol>
-      ${cl.status === "disputed" ? html`<p class="small" style="color:var(--tomato-deep);margin:8px 0 0">⚠️ A report was filed on this claim. You can still confirm the pickup.</p>` : ""}`;
+      ${cl.status === "disputed" ? html`<p class="small" style="color:var(--tomato-deep);margin:8px 0 0">${icon("triangle-alert")} A report was filed on this claim. You can still confirm the pickup.</p>` : ""}`;
 
   const actions = open ? html`<div class="stack">
       ${iConfirmed
-        ? html`<p class="small muted" style="margin:0">✓ You've confirmed. Waiting for ${first(other.name)} to confirm too.</p>`
-        : html`<button class="btn btn-primary btn-block" id="confirm-btn">✅ ${isGiver ? `${first(other.name)} picked it up` : "I picked it up"}</button>`}
+        ? html`<p class="small muted" style="margin:0">${icon("circle-check")} You've confirmed. Waiting for ${first(other.name)} to confirm too.</p>`
+        : html`<button class="btn btn-primary btn-block" id="confirm-btn">${icon("circle-check")} ${isGiver ? `${first(other.name)} picked it up` : "I picked it up"}</button>`}
       ${!isGiver && cl.status === "pending" ? html`<button class="btn btn-danger btn-block" id="cancel-btn">Cancel my claim</button>` : ""}
     </div>` : "";
 
@@ -90,7 +91,7 @@ export async function claimPage(el, { id }, session) {
     : html`<p class="muted small center" style="margin:16px 0">No messages yet. Say hi and agree on a pickup time.</p>`;
 
   const messageCard = html`<div class="card">
-    <h2>💬 Messages with ${first(other.name)}</h2>
+    <h2>${icon("message-circle")} Messages with ${first(other.name)}</h2>
     <div class="thread" id="thread" aria-live="polite">${bubbles(messages.data)}</div>
     ${cl.status === "cancelled"
       ? html`<p class="small muted" style="margin:8px 0 0">Messages are closed because the claim was cancelled.</p>`
@@ -104,7 +105,7 @@ export async function claimPage(el, { id }, session) {
   let ratingCard = "";
   if (cl.status === "completed") {
     ratingCard = html`<div class="card stack">
-      <h2>⭐ Ratings</h2>
+      <h2>${icon("star")} Ratings</h2>
       ${cl.myRating
         ? html`<div><span class="lbl small muted">You rated ${first(other.name)}</span><br>${stars(cl.myRating.stars)}
             ${cl.myRating.comment ? html`<p class="quote">“${cl.myRating.comment}”</p>` : ""}</div>`
@@ -127,7 +128,7 @@ export async function claimPage(el, { id }, session) {
         <span class="muted">“${r.description}”</span> <span class="badge">${r.status}</span></div>`)}</div>` : "";
   const reportCard = cl.status === "cancelled" ? "" : html`<div class="card">
     ${reportList}
-    <details class="report"><summary>⚑ Report a problem</summary>
+    <details class="report"><summary>${icon("flag")} Report a problem</summary>
       <form id="report-form">
         <p class="small muted">Support staff review every report. Filing one marks a pending claim as disputed.</p>
         <label class="field"><span>What happened?</span><select name="type">
@@ -139,7 +140,7 @@ export async function claimPage(el, { id }, session) {
 
   // ------------------------------------------------------------------ page
   render(el, html`
-    <a class="back" href="${isGiver ? "#/dashboard" : "#/claims"}">← ${isGiver ? "Dashboard" : "My claims"}</a>
+    <a class="back" href="${isGiver ? "#/dashboard" : "#/claims"}">${icon("arrow-left")} ${isGiver ? "Dashboard" : "My claims"}</a>
     <div class="card claim-head" style="margin-bottom:16px">
       <img src="${photoFor(cl.listing)}" alt="">
       <div style="min-width:0">
@@ -153,9 +154,9 @@ export async function claimPage(el, { id }, session) {
         <div class="card stack">${progress}${actions}</div>
         ${ratingCard}
         <div class="card facts">${pickup}${windowFact}
-          ${listing && !isGiver ? html`<div class="fact"><span class="ico">🍽️</span><div>
+          ${listing && !isGiver ? html`<div class="fact"><span class="ico">${icon("utensils")}</span><div>
             <a href="#/listing/${cl.listingId}">View the listing</a></div></div>` : ""}
-          ${isGiver ? html`<div class="fact"><span class="ico">🍽️</span><div>
+          ${isGiver ? html`<div class="fact"><span class="ico">${icon("utensils")}</span><div>
             <a href="#/mine/${cl.listingId}">View your listing</a></div></div>` : ""}</div>
       </div>
       <div class="stack">${messageCard}${reportCard}</div>
@@ -210,7 +211,7 @@ export async function claimPage(el, { id }, session) {
   if (confirmBtn) confirmBtn.addEventListener("click", () => busy(confirmBtn, "Confirming…", async () => {
     try {
       const out = await api("PATCH", `/claims/${id}`, { [isGiver ? "giverConfirmed" : "receiverConfirmed"]: true });
-      toast(out.status === "completed" ? "Pickup complete! 🎉 Now rate each other." : "Confirmed. Thanks!");
+      toast(out.status === "completed" ? "Pickup complete! Now rate each other." : "Confirmed. Thanks!");
       reload();
     } catch (e) { toast(e.message, "error"); }
   }));

@@ -4,6 +4,7 @@
 import { api } from "../api.js";
 import { logout } from "../app.js";
 import { html, render } from "../ui.js";
+import { icon } from "../icons.js";
 import { ratingItem, replyFor, summary, summaryCard, wireReplies } from "./ratings.js";
 
 export async function profile(el, params, session) {
@@ -16,7 +17,7 @@ export async function profile(el, params, session) {
 
   render(el, html`
     <div class="page-head"><h1>${me.name}</h1>
-      <p>${session.role === "Giver" ? "🏡 Giver" : "🧺 Receiver"} · member since
+      <p>${session.role === "Giver" ? html`${icon("house")} Giver` : html`${icon("shopping-basket")} Receiver`} · member since
         ${new Date(me.createdDate).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p></div>
     <div class="claim-grid">
       <div class="stack">
@@ -45,6 +46,6 @@ export async function profile(el, params, session) {
 export function comingSoon(title, stage) {
   return (el) => render(el, html`
     <div class="page-head"><h1>${title}</h1></div>
-    <div class="empty coming-soon"><span class="ico">🌱</span>
+    <div class="empty coming-soon"><span class="ico">${icon("sprout")}</span>
       <h3>Coming in ${stage}</h3><p>This screen is being built next.</p></div>`);
 }

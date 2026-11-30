@@ -5,6 +5,7 @@ import {
   ago, badge, busy, categoryChip, CATEGORIES, html, photoFor, pickupWindow, raw, render,
   stars, timeLeft, toast,
 } from "../ui.js";
+import { icon } from "../icons.js";
 
 const PAGE_SIZE = 9;
 
@@ -42,7 +43,7 @@ function useDeviceLocation() {
 }
 
 function locationPicker(all, current) {
-  return html`<label class="where"><span>📍 Near</span>
+  return html`<label class="where"><span>${icon("map-pin")} Near</span>
     <select id="where" aria-label="Your location, for distances">
       ${all.map((a) => html`<option value="${a.name}" ${a.name === current.name ? raw("selected") : ""}>${a.name}</option>`)}
       <option value="__device" ${current.name === "My location" ? raw("selected") : ""}>My current location</option>
@@ -90,7 +91,7 @@ async function favouriteMap(session) {
 function favButton(listingId, favs) {
   const on = favs.has(listingId);
   return html`<button type="button" class="fav-btn" data-fav="${listingId}" aria-pressed="${on}"
-    aria-label="${on ? "Remove from favourites" : "Save to favourites"}">${on ? "❤️" : "🤍"}</button>`;
+    aria-label="${on ? "Remove from favourites" : "Save to favourites"}">${icon("heart")}</button>`;
 }
 
 function wireFavButtons(root, favs, session, onRemoved) {
@@ -107,12 +108,11 @@ function wireFavButtons(root, favs, session, onRemoved) {
       } else {
         const f = await api("POST", `/receivers/${session.userId}/favourites`, { listingId: id });
         favs.set(id, f.id);
-        toast("Saved to favourites ❤️");
+        toast("Saved to favourites");
       }
       const on = favs.has(id);
       b.setAttribute("aria-pressed", on);
       b.setAttribute("aria-label", on ? "Remove from favourites" : "Save to favourites");
-      b.textContent = on ? "❤️" : "🤍";
     } catch (e) {
       toast(e.message, "error");
     } finally {
@@ -125,7 +125,7 @@ function wireFavButtons(root, favs, session, onRemoved) {
 function expiresLabel(iso) {
   const left = timeLeft(iso);
   const soon = new Date(iso) - new Date() < 6 * 3600 * 1000;
-  return html`<span class="expires ${soon ? "soon" : ""}">⏳ Expires ${left}</span>`;
+  return html`<span class="expires ${soon ? "soon" : ""}">${icon("hourglass")} Expires ${left}</span>`;
 }
 
 function listingCard(l, favs) {
@@ -135,8 +135,8 @@ function listingCard(l, favs) {
     <div class="body">
       <h3><a class="stretch" href="#/listing/${l.id}">${l.title}</a></h3>
       <div class="row">${categoryChip(l.foodCategory)} <span class="small muted">Qty ${l.quantity}</span></div>
-      <div class="meta"><span>📍 <b>${l.approximateArea}</b></span><span data-distance="${l.id}"></span></div>
-      <div class="meta"><span>🕒 ${pickupWindow(l.pickupWindow)}</span></div>
+      <div class="meta"><span>${icon("map-pin")} <b>${l.approximateArea}</b></span><span data-distance="${l.id}"></span></div>
+      <div class="meta"><span>${icon("clock")} ${pickupWindow(l.pickupWindow)}</span></div>
       ${expiresLabel(l.expirationDate)}
     </div></article>`;
 }
@@ -174,13 +174,14 @@ export async function browse(el, _params, session) {
     <div class="page-head"><h1>Free food near you</h1></div>
     <div class="toolbar">
       <form class="search" id="search-form" role="search">
+        <span class="search-ico" aria-hidden="true">${icon("search")}</span>
         <label class="visually-hidden" for="search">Search listings</label>
         <input id="search" type="search" placeholder="Search bread, tomatoes, soup…" value="${st.search}">
       </form>
       <div class="toolbar-row">
         ${locationPicker(all, myLocation(all))}
         <button type="button" class="btn btn-secondary filter-toggle" id="filter-toggle"
-          aria-expanded="false" aria-controls="filters">⚙️ Filters ${activeFilters() ? html`<span class="count">${activeFilters()}</span>` : ""}</button>
+          aria-expanded="false" aria-controls="filters">${icon("sliders-horizontal")} Filters ${activeFilters() ? html`<span class="count">${activeFilters()}</span>` : ""}</button>
       </div>
     </div>
     <div class="filters" id="filters">
@@ -218,11 +219,11 @@ export async function browse(el, _params, session) {
     try {
       out = await api("GET", "/listings?" + q);
     } catch (e) {
-      return render(results, html`<div class="empty"><span class="ico">🥺</span><h3>Couldn't load listings</h3><p>${e.message}</p></div>`);
+      return render(results, html`<div class="empty"><span class="ico">${icon("frown")}</span><h3>Couldn't load listings</h3><p>${e.message}</p></div>`);
     }
     const pages = Math.max(1, Math.ceil(out.count / PAGE_SIZE));
     if (!out.data.length) {
-      render(results, html`<div class="empty"><span class="ico">🍃</span>
+      render(results, html`<div class="empty"><span class="ico">${icon("leaf")}</span>
         <h3>No listings match right now</h3>
         <p>Try another food type, area or pickup time, or check back soon: neighbours post new food every day.</p>
         <button class="btn btn-secondary" id="clear-filters">Clear filters</button></div>`);
@@ -236,9 +237,9 @@ export async function browse(el, _params, session) {
       <p class="result-count">${out.count} ${out.count === 1 ? "listing" : "listings"} available</p>
       <div class="listing-grid">${out.data.map((l) => listingCard(l, favs))}</div>
       ${pages > 1 ? html`<nav class="pager" aria-label="Pages">
-        <button class="btn btn-secondary btn-sm" data-page="${st.page - 1}" ${st.page <= 1 ? raw("disabled") : ""}>← Previous</button>
+        <button class="btn btn-secondary btn-sm" data-page="${st.page - 1}" ${st.page <= 1 ? raw("disabled") : ""}>${icon("arrow-left")} Previous</button>
         <span>Page ${st.page} of ${pages}</span>
-        <button class="btn btn-secondary btn-sm" data-page="${st.page + 1}" ${st.page >= pages ? raw("disabled") : ""}>Next →</button>
+        <button class="btn btn-secondary btn-sm" data-page="${st.page + 1}" ${st.page >= pages ? raw("disabled") : ""}>Next ${icon("arrow-right")}</button>
       </nav>` : ""}`);
     wireFavButtons(results, favs, session);
     results.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => {
@@ -260,7 +261,7 @@ export async function browse(el, _params, session) {
     st[s.dataset.filter] = s.value;
     st.page = 1;
     const n = activeFilters();
-    render(toggle, html`⚙️ Filters ${n ? html`<span class="count">${n}</span>` : ""}`);
+    render(toggle, html`${icon("sliders-horizontal")} Filters ${n ? html`<span class="count">${n}</span>` : ""}`);
     load();
   }));
   const search = el.querySelector("#search");
@@ -283,8 +284,8 @@ function initials(name) {
   return name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 }
 
-function fact(icon, label, value, hint) {
-  return html`<div class="fact"><span class="ico" aria-hidden="true">${icon}</span><div>
+function fact(ico, label, value, hint) {
+  return html`<div class="fact"><span class="ico" aria-hidden="true">${ico}</span><div>
     <span class="lbl">${label}</span><span class="val">${value}</span>
     ${hint ? html`<span class="private-hint">${hint}</span>` : ""}</div></div>`;
 }
@@ -300,8 +301,8 @@ export async function detail(el, { id }, session) {
     l = await api("GET", `/listings/${id}`);
   } catch (e) {
     if (e.status !== 403 && e.status !== 404) throw e;
-    return render(el, html`<a class="back" href="#/browse">← Back to browse</a>
-      <div class="empty"><span class="ico">🍽️</span><h3>This food has found a home</h3>
+    return render(el, html`<a class="back" href="#/browse">${icon("arrow-left")} Back to browse</a>
+      <div class="empty"><span class="ico">${icon("utensils")}</span><h3>This food has found a home</h3>
       <p>Someone else claimed it, or it expired. There's plenty more nearby.</p>
       <a class="btn btn-primary" href="#/browse">Browse listings</a></div>`);
   }
@@ -315,11 +316,11 @@ export async function detail(el, { id }, session) {
 
   const before = html`
     <div class="card facts">
-      ${fact("📍", "Area", html`${l.approximateArea} · <span data-distance="${l.id}"></span>`,
-        "🔒 The exact address is shown only to the person who claims.")}
-      ${fact("🕒", "Pickup window", pickupWindow(l.pickupWindow))}
-      ${fact("⏳", "Expires", `${timeLeft(l.expirationDate)}`)}
-      ${fact("⭐", "Giver's rating", giverRating)}
+      ${fact(icon("map-pin"), "Area", html`${l.approximateArea} · <span data-distance="${l.id}"></span>`,
+        html`${icon("lock")} The exact address is shown only to the person who claims.`)}
+      ${fact(icon("clock"), "Pickup window", pickupWindow(l.pickupWindow))}
+      ${fact(icon("hourglass"), "Expires", `${timeLeft(l.expirationDate)}`)}
+      ${fact(icon("star"), "Giver's rating", giverRating)}
     </div>
     <div class="card claim-box">
       <div id="claim-error"></div>
@@ -330,24 +331,24 @@ export async function detail(el, { id }, session) {
 
   const after = mine && html`
     <div class="card reveal stack">
-      <h2>🎉 It's yours</h2>
+      <h2>${icon("party-popper")} It's yours</h2>
       <div class="row">${badge(l.claim.status)}<span class="small muted">Arrange pickup with the Giver.</span></div>
       <div class="facts" style="padding:0">
-        ${fact("🏠", "Pickup address", html`${l.contactInfo.address.street}<br>${l.contactInfo.address.city},
+        ${fact(icon("house"), "Pickup address", html`${l.contactInfo.address.street}<br>${l.contactInfo.address.city},
           ${l.contactInfo.address.state} ${l.contactInfo.address.zip}
-          <br><a href="${mapsLink(l.contactInfo.address)}" target="_blank" rel="noopener">Open in Maps ↗</a>`)}
-        ${fact("🕒", "Pickup window", pickupWindow(l.pickupWindow))}
+          <br><a href="${mapsLink(l.contactInfo.address)}" target="_blank" rel="noopener">Open in Maps ${icon("external-link")}</a>`)}
+        ${fact(icon("clock"), "Pickup window", pickupWindow(l.pickupWindow))}
       </div>
       <div class="giver-line">
         <span class="avatar" aria-hidden="true">${initials(l.contactInfo.giverName)}</span>
         <div><b>${l.contactInfo.giverName}</b><br>${giverRating}<br>
-          <a href="tel:${l.contactInfo.giverPhone}">📞 ${l.contactInfo.giverPhone}</a></div>
+          <a href="tel:${l.contactInfo.giverPhone}">${icon("phone")} ${l.contactInfo.giverPhone}</a></div>
       </div>
-      <a class="btn btn-primary btn-block" href="#/claim/${l.claim.id}">💬 Message ${l.contactInfo.giverName.split(" ")[0]} and manage pickup</a>
+      <a class="btn btn-primary btn-block" href="#/claim/${l.claim.id}">${icon("message-circle")} Message ${l.contactInfo.giverName.split(" ")[0]} and manage pickup</a>
     </div>`;
 
   render(el, html`
-    <a class="back" href="#/browse">← Back to browse</a>
+    <a class="back" href="#/browse">${icon("arrow-left")} Back to browse</a>
     <div class="detail">
       <div class="stack">
         <div class="detail-photo">
@@ -371,12 +372,12 @@ export async function detail(el, { id }, session) {
   if (btn) btn.addEventListener("click", () => busy(btn, "Claiming…", async () => {
     try {
       await api("POST", `/listings/${id}/claims`);
-      toast("Claimed! It's reserved just for you. 🎉");
+      toast("Claimed! It's reserved just for you.");
       await detail(el, { id }, session);
     } catch (e) {
       const msg = e.status === 409 ? "Sorry, someone else just claimed this one, or it expired." : e.message;
       render(el.querySelector("#claim-error"), html`<div class="inline-error">${msg}
-        ${e.status === 409 ? html` <a href="#/browse">Find other food →</a>` : ""}</div>`);
+        ${e.status === 409 ? html` <a href="#/browse">Find other food ${icon("arrow-right")}</a>` : ""}</div>`);
       if (e.status === 409) setTimeout(() => { btn.disabled = true; }, 0);
     }
   }));
@@ -391,7 +392,7 @@ export async function favourites(el, _params, session) {
     <div class="page-head"><h1>Favourites</h1>
       <p>Saved listings, soonest to expire first. They disappear once claimed or expired.</p></div>
     ${list.length ? html`<div class="listing-grid" id="fav-grid">${list.map((f) => listingCard(f.listing, favs))}</div>`
-      : html`<div class="empty"><span class="ico">🤍</span><h3>No favourites yet</h3>
+      : html`<div class="empty"><span class="ico">${icon("heart")}</span><h3>No favourites yet</h3>
         <p>Tap the heart on any listing to save it for later.</p>
         <a class="btn btn-primary" href="#/browse">Browse listings</a></div>`}`);
   wireFavButtons(el, favs, session, () => favourites(el, _params, session));
@@ -411,9 +412,9 @@ export async function claims(el, _params, session) {
     const body = html`<img class="thumb" src="${photoFor(c.listing)}" alt="">
       <div class="grow"><h3>${c.listing.title}</h3>
         <div class="row" style="gap:6px">${badge(c.status)}
-          ${c.status === "completed" && !c.ratedByMe ? html`<span class="nudge">⭐ Rate ${c.giverName.split(" ")[0]}</span>` : ""}</div>
+          ${c.status === "completed" && !c.ratedByMe ? html`<span class="nudge">${icon("star")} Rate ${c.giverName.split(" ")[0]}</span>` : ""}</div>
         <span class="small muted">from ${c.giverName} · claimed ${ago(c.claimDate)}</span>
-        ${c.status === "pending" ? html`<span class="small">🕒 ${pickupWindow(c.listing.pickupWindow)}</span>` : ""}
+        ${c.status === "pending" ? html`<span class="small">${icon("clock")} ${pickupWindow(c.listing.pickupWindow)}</span>` : ""}
       </div>`;
     return c.status === "cancelled"
       ? html`<div class="row-item">${body}</div>`
@@ -427,7 +428,7 @@ export async function claims(el, _params, session) {
       <button role="tab" data-tab="past" aria-selected="${claimsState.tab === "past"}">Past (${past.length})</button>
     </div>
     ${shown.length ? html`<div class="rows">${shown.map(row)}</div>`
-      : html`<div class="empty"><span class="ico">${claimsState.tab === "active" ? "🧺" : "📜"}</span>
+      : html`<div class="empty"><span class="ico">${icon(claimsState.tab === "active" ? "shopping-basket" : "scroll-text")}</span>
         <h3>${claimsState.tab === "active" ? "No active claims" : "Nothing here yet"}</h3>
         <p>${claimsState.tab === "active" ? "Claim a listing and it will show up here until pickup." : "Finished and cancelled claims will show here."}</p>
         ${claimsState.tab === "active" ? html`<a class="btn btn-primary" href="#/browse">Find food</a>` : ""}</div>`}`);

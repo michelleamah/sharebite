@@ -295,12 +295,12 @@ VISITOR = "demo-%@demo.sharebite.local"
 GIVER_REPLIES = [
     "Hi! Yes, that works. I'll leave it in a bag by the front door.",
     "Great, see you then! Text me when you're close.",
-    "No problem at all. Enjoy! 😊",
+    "No problem at all. Enjoy!",
 ]
 RECEIVER_REPLIES = [
     "Thank you so much! That time works for me.",
     "On my way soon. I'll bring a bag.",
-    "Got it, thanks again! 🙏",
+    "Got it, thanks again!",
 ]
 
 
