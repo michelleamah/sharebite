@@ -187,7 +187,7 @@ export async function browse(el, _params, session) {
     <div class="filters" id="filters">
       <label><span>Food type</span><select data-filter="foodCategory">
         ${opt("", "All food", st.foodCategory)}
-        ${Object.keys(CATEGORIES).map((c) => opt(c, `${CATEGORIES[c].icon} ${c}`, st.foodCategory))}
+        ${Object.keys(CATEGORIES).map((c) => opt(c, c, st.foodCategory))}
       </select></label>
       <label><span>Area</span><select data-filter="approximateArea">
         ${opt("", "All areas", st.approximateArea)}

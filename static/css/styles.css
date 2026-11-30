@@ -415,6 +415,7 @@ a.row-item:hover { box-shadow: 0 2px 4px rgba(28,58,30,.08), 0 10px 24px rgba(28
   padding: 8px 14px; border-radius: 999px; border: 2px solid var(--line); background: #fff;
   font-weight: 600; font-size: .92rem; cursor: pointer; color: var(--dark);
 }
+.choice-chips label .i { color: var(--forest); margin-right: 2px; }
 .choice-chips input:checked + label { border-color: var(--forest); background: var(--moss-soft); }
 .choice-chips input:focus-visible + label { outline: 3px solid var(--mango); outline-offset: 2px; }
 fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }

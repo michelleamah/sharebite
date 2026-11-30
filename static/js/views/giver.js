@@ -190,7 +190,7 @@ async function listingForm(el, session, mode, source, preferLocId) {
         <fieldset class="plain"><legend>Food type</legend><div class="choice-chips">
           ${Object.keys(CATEGORIES).map((c) => html`
             <input type="radio" name="foodCategory" id="cat-${c}" value="${c}" ${c === v.foodCategory ? raw("checked") : ""}>
-            <label for="cat-${c}">${CATEGORIES[c].icon} ${c}</label>`)}
+            <label for="cat-${c}">${icon(CATEGORIES[c].icon)} ${c}</label>`)}
         </div></fieldset>
         <label class="field" style="max-width:160px"><span>Quantity</span>
           <input name="quantity" type="number" min="1" max="999" required value="${v.quantity}"></label>
