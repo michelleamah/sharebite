@@ -1098,20 +1098,21 @@ def create_app(db_path=None):
     # ----------------------------------------------------------------- claims
     def claim_json(r):
         """A claim, plus what the dashboards need: the listing's card details, both
-        names (only the two people on the claim can read it) and whether the signed-in
-        person has already rated it."""
+        names (only the two people on the claim can read it) and the rating the
+        signed-in person gave on it, if any (the rater may read their own rating)."""
         lst = listing_summary(r["listing_id"])
         gid = db().execute("SELECT giver_id FROM listings WHERE id=?", (r["listing_id"],)).fetchone()[0]
         s = g.get("session")
-        rated = s is not None and db().execute(
-            "SELECT 1 FROM ratings WHERE claim_id=? AND rater_role=?", (r["id"], s["role"])).fetchone() is not None
+        mine = s is not None and db().execute(
+            "SELECT id, stars, comment FROM ratings WHERE claim_id=? AND rater_role=?", (r["id"], s["role"])).fetchone()
         return {"id": r["id"], "listingId": r["listing_id"], "receiverId": r["receiver_id"],
                 "claimDate": r["claim_date"], "status": r["status"],
                 "giverConfirmed": bool(r["giver_confirmed"]),
                 "receiverConfirmed": bool(r["receiver_confirmed"]),
                 "giverId": gid, "giverName": party_name("Giver", gid),
                 "receiverName": party_name("Receiver", r["receiver_id"]),
-                "listing": lst, "ratedByMe": rated}
+                "listing": lst, "ratedByMe": bool(mine),
+                "myRating": {"id": mine["id"], "stars": mine["stars"], "comment": mine["comment"]} if mine else None}
 
     def claim_parties(cl):
         """(giver_id, receiver_id) for a claim."""
@@ -1233,6 +1234,8 @@ def create_app(db_path=None):
                 raise ApiError(400, 1038, f"'{mine}' can only be set to true")
             col = "giver_confirmed" if mine == "giverConfirmed" else "receiver_confirmed"
             c.execute(f"UPDATE claims SET {col}=1 WHERE id=?", (claim_id,))
+            if app.config["DEMO_MODE"]:
+                demo_data.neighbour_confirms(c, cl, s["role"], s["user_id"])
             now_cl = c.execute("SELECT * FROM claims WHERE id=?", (claim_id,)).fetchone()
             if now_cl["giver_confirmed"] and now_cl["receiver_confirmed"]:
                 c.execute("UPDATE claims SET status='completed' WHERE id=?", (claim_id,))
@@ -1381,6 +1384,8 @@ def create_app(db_path=None):
         c = db()
         cur = c.execute("INSERT INTO messages (claim_id,content,sender_role,sender_id,sent_at) VALUES (?,?,?,?,?)",
                         (cl["id"], content, s["role"], s["user_id"], iso(now())))
+        if app.config["DEMO_MODE"]:
+            demo_data.neighbour_replies(c, cl, s["role"], s["user_id"])
         c.commit()
         return jsonify(message_json(c.execute("SELECT * FROM messages WHERE id=?", (cur.lastrowid,)).fetchone())), 201
 

@@ -285,6 +285,64 @@ def create_demo_account(c, role):
     return me[1]
 
 
+# ------------------------------------------------------- demo neighbours respond
+# A visitor's demo account talks to made-up neighbours, who can't reply on their
+# own. So, in demo mode only, a made-up neighbour answers a visitor's message and
+# confirms a pickup once the visitor has. Real accounts are never touched.
+SEEDED = "%@demo.sharebite.local"
+VISITOR = "demo-%@demo.sharebite.local"
+
+GIVER_REPLIES = [
+    "Hi! Yes, that works. I'll leave it in a bag by the front door.",
+    "Great, see you then! Text me when you're close.",
+    "No problem at all. Enjoy! 😊",
+]
+RECEIVER_REPLIES = [
+    "Thank you so much! That time works for me.",
+    "On my way soon. I'll bring a bag.",
+    "Got it, thanks again! 🙏",
+]
+
+
+def _is(c, role, uid, pattern):
+    table = "givers" if role == "Giver" else "receivers"
+    r = c.execute(f"SELECT email FROM {table} WHERE id=?", (uid,)).fetchone()
+    if r is None:
+        return False
+    return c.execute("SELECT ? LIKE ?", (r[0], pattern)).fetchone()[0] == 1
+
+
+def _counterpart(c, claim, role, uid):
+    """The other person on the claim, if the sender is a visitor and they are a
+    made-up neighbour. Otherwise None."""
+    gid = c.execute("SELECT giver_id FROM listings WHERE id=?", (claim["listing_id"],)).fetchone()[0]
+    other = ("Receiver", claim["receiver_id"]) if role == "Giver" else ("Giver", gid)
+    if not _is(c, role, uid, VISITOR):
+        return None
+    if _is(c, other[0], other[1], VISITOR) or not _is(c, other[0], other[1], SEEDED):
+        return None
+    return other
+
+
+def neighbour_replies(c, claim, role, uid):
+    other = _counterpart(c, claim, role, uid)
+    if other is None:
+        return
+    sent = c.execute("SELECT COUNT(*) FROM messages WHERE claim_id=? AND sender_role=? AND sender_id=?",
+                     (claim["id"], other[0], other[1])).fetchone()[0]
+    replies = GIVER_REPLIES if other[0] == "Giver" else RECEIVER_REPLIES
+    c.execute("INSERT INTO messages (claim_id,content,sender_role,sender_id,sent_at) VALUES (?,?,?,?,?)",
+              (claim["id"], replies[sent % len(replies)], other[0], other[1], _when(0.0003)))
+
+
+def neighbour_confirms(c, claim, role, uid):
+    other = _counterpart(c, claim, role, uid)
+    if other is None:
+        return
+    col = "giver_confirmed" if other[0] == "Giver" else "receiver_confirmed"
+    c.execute(f"UPDATE claims SET {col}=1 WHERE id=?", (claim["id"],))
+
+
 # ------------------------------------------------------------------ command line
 def reset(db_path):
     """Delete the database file and rebuild it with fresh demo data."""

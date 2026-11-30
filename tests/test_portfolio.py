@@ -258,6 +258,29 @@ class DemoModeTests(ApiTestCase):
         self.assertNotEqual(id2, id3)
         self.assertEqual(len(self.browse(tok3)), before)
 
+    def test_demo_neighbour_replies_and_confirms_so_the_flow_can_finish(self):
+        _, tok = self.demo("Receiver")
+        cl = next(c for c in self.call("GET", "/claims", tok)["data"] if c["status"] == "pending")
+        self.call("POST", "/messages", tok, {"claimId": cl["id"], "content": "See you at 5:30!"}, expect=201)
+        thread = self.call("GET", f"/messages?claimId={cl['id']}", tok)["data"]
+        self.assertEqual([m["senderRole"] for m in thread[-2:]], ["Receiver", "Giver"])
+        done = self.call("PATCH", f"/claims/{cl['id']}", tok, {"receiverConfirmed": True})
+        self.assertEqual(done["status"], "completed")
+        self.call("POST", "/ratings", tok, {"claimId": cl["id"], "stars": 4, "comment": "Yum"}, expect=201)
+        mine = self.call("GET", f"/claims/{cl['id']}", tok)
+        self.assertEqual((mine["myRating"]["stars"], mine["myRating"]["comment"]), (4, "Yum"))
+
+    def test_two_visitors_get_no_automatic_replies(self):
+        gid, gtok = self.demo("Giver")
+        loc = self.call("GET", f"/givers/{gid}/pickuplocations", gtok)["data"][0]
+        lst = self.listing(gtok, loc["id"])
+        _, rtok = self.demo("Receiver")
+        cl = self.call("POST", f"/listings/{lst['id']}/claims", rtok, expect=201)
+        self.call("POST", "/messages", rtok, {"claimId": cl["id"], "content": "Hi!"}, expect=201)
+        self.assertEqual(self.call("GET", f"/messages?claimId={cl['id']}", rtok)["count"], 1)
+        self.assertEqual(self.call("PATCH", f"/claims/{cl['id']}", rtok, {"receiverConfirmed": True})["status"],
+                         "pending")
+
     def test_demo_logins_are_off_without_demo_mode(self):
         self.app.config["DEMO_MODE"] = False
         self.call("POST", "/demo-sessions", body={"role": "Giver"}, expect=404)
