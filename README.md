@@ -57,33 +57,41 @@ The design report splits ShareBite into a presentation layer, a gateway, busines
 ```mermaid
 flowchart TB
     subgraph P["Presentation layer"]
-        UI["Website: HTML, CSS, JavaScript<br/>Browse · Listing · Claim · Dashboard · Profile"]
+        UI["Website · HTML, CSS, JavaScript<br/>Browse · Listing · Claim · Dashboard · Profile"]
     end
-    subgraph GW["Gateway services"]
-        API["API Gateway<br/>checks the session token on every /api URL"]
-        MAP["Mapping Gateway<br/>address → neighbourhood + map point"]
+    subgraph GW["Gateway and utility services"]
+        direction LR
+        API["API Gateway<br/>token check on every URL"]
+        AUTH["Authentication<br/>sessions, lockout"]
+        MAP["Mapping Gateway<br/>address → neighbourhood"]
     end
-    subgraph BL["Business and workflow layer"]
-        WF["Listing Lifecycle Workflow<br/>Account Registration Workflow"]
-        BIZ["Claim Validation · Contact Info Reveal<br/>Listing Search + Distance · Listing Expiration<br/>Rating Aggregation · Activity Dashboard"]
+    subgraph BL["Business and workflow services"]
+        direction TB
+        subgraph WF["Workflows"]
+            direction LR
+            W1["Listing Lifecycle"]
+            W2["Account Registration"]
+        end
+        subgraph BZ["Business logic"]
+            direction LR
+            B1["Claim Validation"]
+            B2["Contact Info Reveal"]
+            B3["Listing Search<br/>+ Distance"]
+            B4["Rating Aggregation"]
+            B5["Listing Expiration"]
+        end
     end
-    subgraph DL["Data layer (SQLite)"]
+    subgraph DL["Data services · SQLite"]
+        direction LR
         D1["Giver Mgmt<br/>Givers, Pickup Locations"]
         D2["Receiver Mgmt<br/>Receivers, Favourites"]
         D3["Listing & Claim Mgmt<br/>Listings, Claims, Reports"]
         D4["Message Mgmt<br/>Messages"]
         D5["Rating Mgmt<br/>Ratings, Responses"]
     end
-    AUTH["Authentication<br/>sessions, lockout"]
-
-    UI -- "REST + JSON" --> API
-    API --> WF
-    API --> BIZ
-    WF --> BIZ
-    WF --> D1 & D3 & D4 & D5
-    BIZ --> D1 & D2 & D3 & D5
-    BIZ --> MAP
-    API --> AUTH
+    P -- "REST + JSON" --> GW
+    GW --> BL
+    BL --> DL
 ```
 
 In the prototype these services are parts of one Flask app ([app.py](app.py), [mapping.py](mapping.py)), not separate deployments. That keeps it free to host and easy to read, while each part keeps the responsibilities and access rules from the design.
