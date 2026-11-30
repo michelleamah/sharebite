@@ -173,5 +173,93 @@ class ScreenDataTests(ApiTestCase):
         self.assertEqual(out["httpStatusCode"], 413)
 
 
+class DemoModeTests(ApiTestCase):
+    """Seed data and the one-click demo accounts."""
+
+    def setUp(self):
+        os.environ["DEMO_MODE"] = "1"
+        try:
+            super().setUp()
+        finally:
+            os.environ["DEMO_MODE"] = "0"
+
+    def demo(self, role):
+        out = self.call("POST", "/demo-sessions", body={"role": role}, expect=201)
+        self.assertTrue(out["demo"])
+        return out["userId"], out["sessionToken"]
+
+    def browse(self, tok):
+        return self.call("GET", "/listings?pageSize=100", tok)["data"]
+
+    def test_seed_gives_available_listings_across_pittsburgh(self):
+        _, tok = self.demo("Receiver")
+        listings = self.browse(tok)
+        self.assertGreaterEqual(len(listings), 12)
+        self.assertGreaterEqual(len({x["approximateArea"] for x in listings}), 5)
+        self.assertEqual({x["status"] for x in listings}, {"available"})
+        exps = [x["expirationDate"] for x in listings]
+        self.assertEqual(exps, sorted(exps))          # soonest expiration first
+
+    def test_seeded_givers_have_rating_summaries(self):
+        _, tok = self.demo("Receiver")
+        maria = next(x for x in self.browse(tok) if x["title"].startswith("Vegetable lasagna"))["giverId"]
+        s = self.call("GET", f"/rating-summaries?ratedPartyId={maria}&ratedPartyRole=Giver", tok)
+        self.assertEqual(s["totalRatings"], 2)
+        self.assertEqual(s["countByStars"]["5"], 2)
+
+    def test_demo_receiver_has_history_to_explore(self):
+        rid, tok = self.demo("Receiver")
+        claims = {c["status"]: c for c in self.call("GET", "/claims", tok)["data"]}
+        self.assertEqual(set(claims), {"pending", "completed"})
+        pending = claims["pending"]
+        self.assertEqual(self.call("GET", f"/messages?claimId={pending['id']}", tok)["count"], 2)
+        detail = self.call("GET", f"/listings/{pending['listingId']}", tok)
+        self.assertIn("address", detail["contactInfo"])
+        self.assertFalse(claims["completed"]["ratedByMe"])
+        self.call("POST", "/ratings", tok, {"claimId": claims["completed"]["id"], "stars": 5}, expect=201)
+        received = self.call("GET", "/ratings", tok)["data"]
+        self.assertEqual(len(received), 1)
+        self.call("POST", f"/ratings/{received[0]['id']}/responses", tok, {"responseText": "Thanks!"},
+                  expect=201)
+        self.assertEqual(self.call("GET", f"/receivers/{rid}/favourites", tok)["count"], 2)
+
+    def test_demo_giver_has_history_to_explore(self):
+        gid, tok = self.demo("Giver")
+        statuses = sorted(x["status"] for x in self.call("GET", "/listings", tok)["data"])
+        self.assertEqual(statuses, ["claimed", "completed", "expired"])
+        self.assertEqual(self.call("GET", f"/givers/{gid}/pickuplocations", tok)["count"], 2)
+        claims = {c["status"]: c for c in self.call("GET", "/claims", tok)["data"]}
+        self.assertEqual(claims["pending"]["receiverName"], "Sam Rivera")
+        self.call("PATCH", f"/claims/{claims['pending']['id']}", tok, {"giverConfirmed": True})
+        self.call("POST", "/ratings", tok, {"claimId": claims["completed"]["id"], "stars": 5}, expect=201)
+
+    def test_each_visitor_gets_their_own_account_and_browse_stays_tidy(self):
+        _, tok1 = self.demo("Receiver")
+        before = len(self.browse(tok1))
+        id2, _ = self.demo("Receiver")
+        self.demo("Giver")
+        id3, tok3 = self.demo("Receiver")
+        self.assertNotEqual(id2, id3)
+        self.assertEqual(len(self.browse(tok3)), before)
+
+    def test_demo_logins_are_off_without_demo_mode(self):
+        self.app.config["DEMO_MODE"] = False
+        self.call("POST", "/demo-sessions", body={"role": "Giver"}, expect=404)
+
+    def test_demo_session_rejects_bad_roles(self):
+        self.call("POST", "/demo-sessions", body={"role": "Admin"}, expect=400)
+
+    def test_reset_rebuilds_the_database(self):
+        import demo_data
+        path = os.path.join(self.tmp.name, "reset.db")
+        demo_data.reset(path)
+        os.environ["DEMO_MODE"] = "0"
+        client = create_app(path).test_client()
+        r = client.post("/api/givers", json={"name": "X", "email": "x@example.com",
+                                             "password": "password123", "phone": "1"})
+        self.assertEqual(r.status_code, 201)
+        self.assertGreater(r.get_json()["id"], 6)     # the 6 seeded Givers came first
+
+
 if __name__ == "__main__":
     unittest.main()

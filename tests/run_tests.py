@@ -278,7 +278,7 @@ def scenarios():
 
 def main():
     tmp = tempfile.mkdtemp()
-    env = dict(os.environ, SHAREBITE_DB=os.path.join(tmp, "test.db"), PORT="8080")
+    env = dict(os.environ, SHAREBITE_DB=os.path.join(tmp, "test.db"), PORT="8080", DEMO_MODE="0")
     srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "app.py")], env=env,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:

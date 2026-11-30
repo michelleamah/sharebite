@@ -26,6 +26,7 @@ from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import demo_data
 import mapping
 
 # Read settings from a local .env file if there is one. Real environment
@@ -209,8 +210,14 @@ def create_app(db_path=None):
             g.db.row_factory = sqlite3.Row
         return g.db
 
+    # Demo mode (DEMO_MODE=1) fills an empty database with sample data and turns on
+    # the one-click "Try as Giver / Receiver" logins.
+    app.config["DEMO_MODE"] = os.environ.get("DEMO_MODE", "0") == "1"
+
     with sqlite3.connect(app.config["DB_PATH"]) as c:
         c.executescript(SCHEMA)
+        if app.config["DEMO_MODE"] and c.execute("SELECT COUNT(*) FROM givers").fetchone()[0] == 0:
+            demo_data.seed(c)
 
     @app.teardown_appcontext
     def close_db(_):
@@ -238,7 +245,8 @@ def create_app(db_path=None):
     # Stand-in for the API Gateway: every request must carry a valid session
     # token, except the URLs the report marks [Access: Anyone]. URLs that are
     # excluded on purpose ("No GET /sessions" and so on) answer 405 to anyone.
-    PUBLIC = {("POST", "create_session"), ("POST", "create_giver"), ("POST", "create_receiver")}
+    PUBLIC = {("POST", "create_session"), ("POST", "create_giver"), ("POST", "create_receiver"),
+              ("POST", "create_demo_session")}
 
     @app.before_request
     def gateway_auth_check():
@@ -369,13 +377,32 @@ def create_app(db_path=None):
             raise ApiError(401, 1409, "Email or password is incorrect")
         c.execute(f"UPDATE {table} SET failed_login_attempts=0, locked_until=NULL WHERE id=?",
                   (u["id"],))
+        return jsonify(start_session(c, role, u["id"])), 201
+
+    def start_session(c, role, user_id):
+        """Creates a session and returns it. Only a hash of the token is stored."""
         token = secrets.token_urlsafe(32)
         created, expires = now(), now() + timedelta(hours=SESSION_HOURS)
         c.execute("INSERT INTO sessions VALUES (?,?,?,?,?)",
-                  (hashlib.sha256(token.encode()).hexdigest(), role, u["id"], iso(created), iso(expires)))
+                  (hashlib.sha256(token.encode()).hexdigest(), role, user_id, iso(created), iso(expires)))
         c.commit()
-        return jsonify({"sessionToken": token, "role": role, "userId": u["id"],
-                        "createdTime": iso(created), "expirationTime": iso(expires)}), 201
+        return {"sessionToken": token, "role": role, "userId": user_id,
+                "createdTime": iso(created), "expirationTime": iso(expires)}
+
+    @app.post("/api/demo-sessions")
+    def create_demo_session():
+        """Demo mode only: makes a fresh demo account with some history and logs it in,
+        so visitors can explore without signing up. Access: anyone."""
+        if not app.config["DEMO_MODE"]:
+            raise ApiError(404, 1404, "Demo mode is turned off")
+        d = json_body()
+        reject_unknown(d, ("role",))
+        role = d.get("role")
+        if role not in ("Giver", "Receiver"):
+            raise ApiError(400, 1007, "'role' must be Giver or Receiver")
+        c = db()
+        uid = demo_data.create_demo_account(c, role)
+        return jsonify({**start_session(c, role, uid), "demo": True}), 201
 
     @app.delete("/api/sessions/current")
     def delete_session():
