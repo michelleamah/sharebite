@@ -2,7 +2,9 @@
 
 ShareBite is a web app where neighbours post food they won't use, such as extra groceries, home-cooked leftovers or garden produce, so people nearby can claim it before it goes to waste.
 
-> Work in progress. A full README with a live demo link is coming.
+**Live demo: https://sharebite-a5fc.onrender.com** (click *Try as Receiver* or *Try as Giver*, no sign-up needed). It's on a free plan, so the first visit after a quiet spell can take about a minute to wake up.
+
+> A full README is coming.
 
 ## Run it locally
 
