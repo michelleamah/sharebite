@@ -202,6 +202,8 @@ render.yaml       Render deployment settings
 
 Everyone in the demo is made up. Each "Try as" click creates a separate account, so visitors don't see each other's activity. In demo mode only, the made-up neighbours reply to messages and confirm pickups, so a visitor can finish the whole flow alone. Support staff and system services are part of the design but have no screens. Their URLs answer 403 to Givers and Receivers.
 
+The demo listings use free food photos from Unsplash ([credits](static/img/photos/CREDITS.md)). Listings without a photo, including food that visitors post without one, show a simple drawing for their kind of food. Icons are from [Lucide](https://lucide.dev) (ISC licence).
+
 ## My role
 
 I designed ShareBite, both the product and the system: the scenarios, the business entities, the business logic and workflows, the services and their layering, the REST API, and the access rule for every URL. The design report is the source of truth for this prototype. The API began as my class homework. I then built this prototype (the website, demo mode, deployment and these docs), directing the work, reviewing it, and making the product decisions along the way.
