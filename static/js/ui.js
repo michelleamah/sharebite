@@ -52,10 +52,22 @@ export const CATEGORIES = {
   "Other": { icon: "package", photo: "jam" },
 };
 
-export function photoFor(listing) {
-  if (listing.photo) return listing.photo;
+// The drawing for a kind of food: used when a listing has no photo,
+// and as the backup if a photo fails to load.
+export function drawingFor(listing) {
   return `/img/food/${(CATEGORIES[listing.foodCategory] || CATEGORIES.Other).photo}.svg`;
 }
+
+export function photoFor(listing) {
+  return listing.photo || drawingFor(listing);
+}
+
+// If any food photo fails to load, swap in its drawing (from data-fallback).
+document.addEventListener("error", (ev) => {
+  const img = ev.target;
+  if (img.tagName !== "IMG" || !img.dataset.fallback || img.src.endsWith(img.dataset.fallback)) return;
+  img.src = img.dataset.fallback;
+}, true);
 
 export function categoryChip(category) {
   const c = CATEGORIES[category] || CATEGORIES.Other;

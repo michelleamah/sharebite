@@ -2,7 +2,7 @@
 // pickup details, progress, messages, confirm / cancel, rating and reports.
 
 import { api } from "../api.js";
-import { ago, badge, busy, html, photoFor, pickupWindow, render, stars, toast, when } from "../ui.js";
+import { ago, badge, busy, drawingFor, html, photoFor, pickupWindow, render, stars, toast, when } from "../ui.js";
 import { icon } from "../icons.js";
 import { ratingItem, replyFor, starPicker, summary, summaryInline, wireReplies } from "./ratings.js";
 
@@ -142,7 +142,7 @@ export async function claimPage(el, { id }, session) {
   render(el, html`
     <a class="back" href="${isGiver ? "#/dashboard" : "#/claims"}">${icon("arrow-left")} ${isGiver ? "Dashboard" : "My claims"}</a>
     <div class="card claim-head" style="margin-bottom:16px">
-      <img src="${photoFor(cl.listing)}" alt="">
+      <img src="${photoFor(cl.listing)}" data-fallback="${drawingFor(cl.listing)}" alt="">
       <div style="min-width:0">
         <h1>${cl.listing.title}</h1>
         <div class="row" style="gap:8px">${badge(cl.status)}

@@ -3,7 +3,7 @@
 import { api } from "../api.js";
 import { go } from "../app.js";
 import {
-  ago, badge, busy, categoryChip, CATEGORIES, formData, html, photoFor, pickupWindow, raw,
+  ago, badge, busy, categoryChip, CATEGORIES, formData, drawingFor, html, photoFor, pickupWindow, raw,
   render, showFormError, stars, timeLeft, toast, when,
 } from "../ui.js";
 import { icon } from "../icons.js";
@@ -318,7 +318,7 @@ export async function mine(el, { id }, session) {
   render(el, html`
     <a class="back" href="#/dashboard">${icon("arrow-left")} Dashboard</a>
     <div class="detail">
-      <div class="detail-photo"><img src="${photoFor(l)}" alt="Photo of ${l.title}"></div>
+      <div class="detail-photo"><img src="${photoFor(l)}" data-fallback="${drawingFor(l)}" alt="Photo of ${l.title}"></div>
       <div class="stack">
         <div><h1>${l.title}</h1>
           <div class="row">${badge(l.status)} ${categoryChip(l.foodCategory)} <span class="chip">Quantity: ${l.quantity}</span></div></div>
@@ -365,14 +365,14 @@ export async function dashboard(el, _params, session) {
   const shown = dashState.tab ? listings.filter((l) => l.status === dashState.tab) : listings;
 
   const claimRow = (c) => html`<a class="row-item attention" href="#/claim/${c.id}">
-    <img class="thumb" src="${photoFor(c.listing)}" alt="">
+    <img class="thumb" src="${photoFor(c.listing)}" data-fallback="${drawingFor(c.listing)}" alt="">
     <div class="grow"><h3>${c.listing.title}</h3>
       <div class="row" style="gap:6px">${badge(c.status)}</div>
       <span class="small muted">${c.receiverName} claimed it ${ago(c.claimDate)}</span></div>
     <span class="muted" aria-hidden="true">${icon("message-circle")}</span></a>`;
 
   const listingRow = (l) => html`<a class="row-item" href="#/mine/${l.id}">
-    <img class="thumb" src="${photoFor(l)}" alt="">
+    <img class="thumb" src="${photoFor(l)}" data-fallback="${drawingFor(l)}" alt="">
     <div class="grow"><h3>${l.title}</h3>
       <div class="row" style="gap:6px">${badge(l.status)}</div>
       <span class="small muted">${icon("map-pin")} ${l.approximateArea} · posted ${ago(l.createdDate)}</span></div></a>`;
@@ -394,7 +394,7 @@ export async function dashboard(el, _params, session) {
       <div class="rows">${attention.map(claimRow)}</div>` : ""}
     ${toRate.length ? html`<div class="section-title"><h2>Say thanks</h2></div>
       <div class="rows">${toRate.map((c) => html`<a class="row-item" href="#/claim/${c.id}">
-        <img class="thumb" src="${photoFor(c.listing)}" alt="">
+        <img class="thumb" src="${photoFor(c.listing)}" data-fallback="${drawingFor(c.listing)}" alt="">
         <div class="grow"><h3>${c.listing.title}</h3>
           <span class="nudge">${icon("star")} Rate ${c.receiverName.split(" ")[0]}</span></div></a>`)}</div>` : ""}
 

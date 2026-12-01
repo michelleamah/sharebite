@@ -2,7 +2,7 @@
 
 import { api } from "../api.js";
 import {
-  ago, badge, busy, categoryChip, CATEGORIES, html, photoFor, pickupWindow, raw, render,
+  ago, badge, busy, categoryChip, CATEGORIES, drawingFor, html, photoFor, pickupWindow, raw, render,
   stars, timeLeft, toast,
 } from "../ui.js";
 import { icon } from "../icons.js";
@@ -131,7 +131,7 @@ function expiresLabel(iso) {
 function listingCard(l, favs) {
   return html`<article class="listing-card">
     ${favButton(l.id, favs)}
-    <img class="photo" src="${photoFor(l)}" alt="" loading="lazy">
+    <img class="photo" src="${photoFor(l)}" data-fallback="${drawingFor(l)}" alt="" loading="lazy">
     <div class="body">
       <h3><a class="stretch" href="#/listing/${l.id}">${l.title}</a></h3>
       <div class="row">${categoryChip(l.foodCategory)} <span class="small muted">Qty ${l.quantity}</span></div>
@@ -352,7 +352,7 @@ export async function detail(el, { id }, session) {
     <div class="detail">
       <div class="stack">
         <div class="detail-photo">
-          <img src="${photoFor(l)}" alt="Photo of ${l.title}">
+          <img src="${photoFor(l)}" data-fallback="${drawingFor(l)}" alt="Photo of ${l.title}">
           ${mine ? "" : favButton(l.id, favs)}
         </div>
       </div>
@@ -409,7 +409,7 @@ export async function claims(el, _params, session) {
   const shown = claimsState.tab === "active" ? active : past;
 
   const row = (c) => {
-    const body = html`<img class="thumb" src="${photoFor(c.listing)}" alt="">
+    const body = html`<img class="thumb" src="${photoFor(c.listing)}" data-fallback="${drawingFor(c.listing)}" alt="">
       <div class="grow"><h3>${c.listing.title}</h3>
         <div class="row" style="gap:6px">${badge(c.status)}
           ${c.status === "completed" && !c.ratedByMe ? html`<span class="nudge">${icon("star")} Rate ${c.giverName.split(" ")[0]}</span>` : ""}</div>

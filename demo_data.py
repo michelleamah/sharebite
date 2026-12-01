@@ -31,8 +31,39 @@ def _unusable_password():
     return generate_password_hash(secrets.token_urlsafe(24))
 
 
-def _photo(slug):
-    return f"/img/food/{slug}.svg"
+# Real food photos for the demo listings, matched by title. They are free photos
+# from Unsplash (credits in static/img/photos/CREDITS.md). A listing without one,
+# or whose photo file is missing, gets the drawing for its kind of food instead.
+PHOTOS = {
+    "Vegetable lasagna, half tray": "lasagna",
+    "Homemade tomato sauce": "tomato-sauce",
+    "Two dozen eggs": "eggs",
+    "Basmati rice and lentils": "rice-lentils",
+    "Sourdough loaves": "sourdough",
+    "Blueberry muffins": "blueberry-muffins",
+    "Garden tomatoes": "tomatoes",
+    "Kale and chard bunch": "kale-chard",
+    "Apples from the community garden": "apples",
+    "Fresh herbs": "herbs",
+    "Chicken noodle soup": "chicken-soup",
+    "Canned beans and tomatoes": "canned-goods",
+    "Cinnamon rolls": "cinnamon-rolls",
+    "Oat milk, unopened": "oat-milk",
+    "Zucchini, lots of it": "zucchini",
+    "Strawberry jam": "jam",
+    "Baked ziti, family size": "baked-ziti",
+    "Bananas and oranges": "fruit",
+    "Banana bread, two loaves": "banana-bread",
+    "Leftover chili": "chili",
+}
+_PHOTO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img", "photos")
+
+
+def _photo(title, drawing):
+    slug = PHOTOS.get(title)
+    if slug and os.path.exists(os.path.join(_PHOTO_DIR, f"{slug}.jpg")):
+        return f"/img/photos/{slug}.jpg"
+    return f"/img/food/{drawing}.svg"
 
 
 # ------------------------------------------------------------- building blocks
@@ -61,7 +92,7 @@ def _listing(c, giver_id, loc, title, description, category, qty, photo,
         "INSERT INTO listings (giver_id,pickup_location_id,title,description,food_category,quantity,photo,"
         "pickup_start,pickup_end,expiration_date,approximate_area,status,created_date) "
         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (giver_id, loc_id, title, description, category, qty, _photo(photo), _when(start_h), _when(end_h),
+        (giver_id, loc_id, title, description, category, qty, _photo(title, photo), _when(start_h), _when(end_h),
          _when(expires_h), area, status, _when(created_h)))
     return cur.lastrowid
 

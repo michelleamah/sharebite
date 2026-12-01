@@ -5,9 +5,9 @@ import { busy, html, render } from "../ui.js";
 import { icon } from "../icons.js";
 
 const PREVIEW = [
-  { photo: "bread", title: "Sourdough loaves", area: "Lawrenceville", km: "1.5 km" },
+  { photo: "sourdough", title: "Sourdough loaves", area: "Lawrenceville", km: "1.5 km" },
   { photo: "tomatoes", title: "Garden tomatoes", area: "Point Breeze", km: "3 km" },
-  { photo: "soup", title: "Chicken noodle soup", area: "South Side", km: "2.5 km" },
+  { photo: "chicken-soup", title: "Chicken noodle soup", area: "South Side", km: "2.5 km" },
   { photo: "apples", title: "Apples to share", area: "North Side", km: "4 km" },
 ];
 
@@ -30,7 +30,7 @@ export function show(el) {
       <div class="hero-art" aria-hidden="true">
         <div class="mini">
           ${PREVIEW.map((p) => html`<div class="mini-card">
-            <img src="/img/food/${p.photo}.svg" alt="">
+            <img src="/img/photos/${p.photo}.jpg" alt="">
             <b>${p.title}</b><span class="muted">${icon("map-pin")} ${p.area} · ${p.km}</span></div>`)}
         </div>
       </div>
