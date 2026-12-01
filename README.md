@@ -204,6 +204,6 @@ Everyone in the demo is made up. Each "Try as" click creates a separate account,
 
 ## My role
 
-I designed ShareBite, both the product and the system: the scenarios, the business entities, the business logic and workflows, the services and their layering, the REST API, and the access rule for every URL. The design report is the source of truth for this prototype. The API began as my class homework. I then built this prototype (the website, demo mode, deployment and these docs) **with AI coding assistance** from Claude Code, directing the work, reviewing it, and making the product decisions along the way.
+I designed ShareBite, both the product and the system: the scenarios, the business entities, the business logic and workflows, the services and their layering, the REST API, and the access rule for every URL. The design report is the source of truth for this prototype. The API began as my class homework. I then built this prototype (the website, demo mode, deployment and these docs), directing the work, reviewing it, and making the product decisions along the way.
 
 Read the full case study: [docs/case-study.md](docs/case-study.md).
